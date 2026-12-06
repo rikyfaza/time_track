@@ -1,8 +1,8 @@
-const THEME_KEY = 'rfc_surat_online_theme';
+const THEME_KEY = 'tracking_sprints';
 
-const PICS = ['RIKY', 'FAUZEIN', 'ILHAM', 'SEKAR', 'SYIFA', 'GUSDIO', 'AZMI', 'ISMI'];
+const PICS = ['RIKY', 'FADHIL', 'ILHAM', 'SEKAR', 'SYIFA', 'GUSDIO'];
 const PRIORITIES = ['High', 'Medium', 'Low'];
-const CATEGORIES = ['Analysis & Docs', 'Database', 'Backend API', 'Frontend UI', 'QA & Testing', 'PM / Governance'];
+const CATEGORIES = ['Analysis', 'Docs', 'Database', 'Backend API', 'Frontend UI', 'QA & Testing', 'PM / Governance'];
 const STATUS_PCT = {
   'Not Started': 0,
   'In Progress': 50,
