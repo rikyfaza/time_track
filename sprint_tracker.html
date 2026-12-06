@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sprint Tracker — RFC Surat Online (Juli 2026)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --success-text: #166534;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --warn-text: #92400e;
+      --info: #2563eb;
+      --info-soft: #dbeafe;
+      --info-text: #1e40af;
+      --orange-soft: #ffedd5;
+      --orange-text: #9a3412;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --danger-text: #991b1b;
+      --slate-soft: #f1f5f9;
+      --slate-text: #475569;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --radius: 12px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --border: #334155;
+      --border-strong: #475569;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --success-soft: rgba(22, 163, 74, 0.2);
+      --success-text: #86efac;
+      --warn-soft: rgba(217, 119, 6, 0.2);
+      --warn-text: #fcd34d;
+      --info-soft: rgba(37, 99, 235, 0.22);
+      --info-text: #93c5fd;
+      --orange-soft: rgba(234, 88, 12, 0.22);
+      --orange-text: #fdba74;
+      --danger-soft: rgba(220, 38, 38, 0.22);
+      --danger-text: #fca5a5;
+      --slate-soft: rgba(148, 163, 184, 0.16);
+      --slate-text: #cbd5e1;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0d9488);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: var(--surface-alt); border-color: var(--text-muted); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-danger {
+      color: var(--danger);
+      border-color: rgba(220, 38, 38, 0.35);
+    }
+    .btn-danger:hover { background: var(--danger-soft); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0d9488, #2563eb);
+      transition: width 0.3s ease;
+    }
+
+    /* Sprint Cards */
+    .sprint-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .sprint-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: var(--shadow-sm);
+      text-align: left;
+    }
+    .sprint-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .sprint-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .sprint-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .sprint-title { font-size: 14px; font-weight: 700; }
+    .sprint-dates { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+    .sprint-goal {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 34px;
+    }
+    .sprint-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    /* Toolbar & Filters */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+    .tabs {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .tab-btn:hover { background: transparent; color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .input, select {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    .input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .status-Complete { background: var(--success-soft); color: var(--success-text); }
+    .status-In\ Progress { background: var(--info-soft); color: var(--info-text); }
+    .status-Test\ \&\ Review { background: var(--warn-soft); color: var(--warn-text); }
+    .status-Not\ Started { background: var(--slate-soft); color: var(--slate-text); }
+    .status-On\ Hold { background: var(--orange-soft); color: var(--orange-text); }
+    .status-Cancel { background: var(--danger-soft); color: var(--danger-text); }
+
+    .prio-High { background: var(--danger-soft); color: var(--danger-text); }
+    .prio-Medium { background: var(--warn-soft); color: var(--warn-text); }
+    .prio-Low { background: var(--success-soft); color: var(--success-text); }
+
+    .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Kanban Board */
+    .kanban {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(240px, 1fr));
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+    .kanban-col {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .kanban-col.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .kanban-col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 4px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .kanban-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    .task-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      box-shadow: var(--shadow-sm);
+      cursor: grab;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+    .task-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    .task-card.dragging { opacity: 0.45; }
+    .task-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .task-id {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .task-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .task-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .task-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .tag {
+      font-size: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .task-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .pic-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    /* Table View */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      box-shadow: var(--shadow-sm);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    th:hover { color: var(--text); }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:hover td { background: var(--surface-alt); }
+    .inline-select {
+      padding: 4px 6px;
+      font-size: 12px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    /* Analytics View */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .panel h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .stat-row {
+      margin-bottom: 12px;
+    }
+    .stat-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .modal-head h2 { font-size: 17px; font-weight: 700; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    textarea {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      resize: vertical;
+      min-height: 70px;
+    }
+    .modal-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 720px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .container { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">SO</div>
+        <div>
+          <h1>RFC Surat Online — Sprint Tracker</h1>
+          <p>Redesigned dari <code>timeline.xlsx</code> • 3 Sprint Aktif • Simpan otomatis di browser</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="btnAddTask">+ Tambah Task</button>
+        <button id="btnManageSprints">Kelola Sprint</button>
+        <button id="btnExportCsv">Export CSV</button>
+        <button id="btnExportJson">Backup JSON</button>
+        <button id="btnImportJson">Import JSON</button>
+        <input type="file" id="importFileInput" accept=".json" hidden />
+        <button id="btnTheme" title="Ganti Tema">Tema</button>
+        <button class="btn-danger" id="btnReset">Reset Sample</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+    <section class="sprint-strip" id="sprintStrip"></section>
+
+    <section class="toolbar">
+      <div class="tabs">
+        <button class="tab-btn active" data-view="kanban">Kanban Board</button>
+        <button class="tab-btn" data-view="table">Daftar Task</button>
+        <button class="tab-btn" data-view="analytics">Workload &amp; Analytics</button>
+      </div>
+      <div class="filters">
+        <input type="search" class="input" id="searchInput" placeholder="Cari task, ID, deliverable..." style="min-width: 210px;" />
+        <select id="filterPic"><option value="">Semua PIC</option></select>
+        <select id="filterPrio"><option value="">Semua Priority</option></select>
+        <select id="filterStatus"><option value="">Semua Status</option></select>
+        <select id="filterCat"><option value="">Semua Kategori</option></select>
+        <button class="btn-sm" id="btnClearFilter">Reset Filter</button>
+      </div>
+    </section>
+
+    <main id="mainView"></main>
+  </div>
+
+  <!-- Task Modal -->
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="taskModalTitle">Tambah Task</h2>
+        <button class="btn-sm" id="closeTaskModal">Tutup</button>
+      </div>
+      <form id="taskForm">
+        <input type="hidden" id="fEditId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="fId">Task ID</label>
+            <input class="input" id="fId" required placeholder="TSK-16" />
+          </div>
+          <div class="form-group">
+            <label for="fSprint">Sprint</label>
+            <select id="fSprint" required></select>
+          </div>
+          <div class="form-group full">
+            <label for="fName">Nama Task</label>
+            <input class="input" id="fName" required placeholder="Contoh: Implementasi validasi endpoint..." />
+          </div>
+          <div class="form-group">
+            <label for="fCat">Kategori</label>
+            <select id="fCat" required></select>
+          </div>
+          <div class="form-group">
+            <label for="fPic">PIC (Assigned To)</label>
+            <select id="fPic" required></select>
+          </div>
+          <div class="form-group">
+            <label for="fPrio">Priority</label>
+            <select id="fPrio" required></select>
+          </div>
+          <div class="form-group">
+            <label for="fStatus">Status</label>
+            <select id="fStatus" required></select>
+          </div>
+          <div class="form-group">
+            <label for="fSp">Story Points</label>
+            <input class="input" id="fSp" type="number" min="1" max="21" value="3" required />
+          </div>
+          <div class="form-group">
+            <label for="fPct">% Progress (otomatis ikut status, bisa diubah)</label>
+            <input class="input" id="fPct" type="number" min="0" max="100" step="5" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="fStart">Start Date</label>
+            <input class="input" id="fStart" type="date" required />
+          </div>
+          <div class="form-group">
+            <label for="fDue">Due Date</label>
+            <input class="input" id="fDue" type="date" required />
+          </div>
+          <div class="form-group full">
+            <label for="fNote">Deliverable / Catatan</label>
+            <textarea id="fNote" placeholder="Output yang diharapkan, link endpoint, atau catatan blocker..."></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-danger" id="btnDeleteTask" style="display:none;">Hapus Task</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" id="cancelTaskModal">Batal</button>
+            <button type="submit" class="btn-primary">Simpan Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sprint Modal -->
+  <div class="modal-backdrop" id="sprintModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Kelola Sprint</h2>
+        <button class="btn-sm" id="closeSprintModal">Tutup</button>
+      </div>
+      <div id="sprintListEditor" style="display:flex; flex-direction:column; gap:12px;"></div>
+      <div class="modal-foot">
+        <button type="button" id="btnAddSprintRow">+ Tambah Sprint</button>
+        <button type="button" class="btn-primary" id="btnSaveSprints">Simpan Perubahan Sprint</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'rfc_surat_online_sprint_tracker_v1';
+    const THEME_KEY = 'rfc_surat_online_theme';
+
+    const PICS = ['RIKY', 'FAUZEIN', 'ILHAM', 'SEKAR', 'SYIFA', 'GUSDIO', 'AZMI', 'ISMI'];
+    const PRIORITIES = ['High', 'Medium', 'Low'];
+    const CATEGORIES = ['Analysis & Docs', 'Database', 'Backend API', 'Frontend UI', 'QA & Testing', 'PM / Governance'];
+    const STATUS_PCT = {
+      'Not Started': 0,
+      'In Progress': 50,
+      'On Hold': 25,
+      'Test & Review': 80,
+      'Complete': 100,
+      'Cancel': 0
+    };
+    const KANBAN_COLS = ['Not Started', 'In Progress', 'Test & Review', 'Complete', 'On Hold'];
+    const ALL_STATUSES = ['Not Started', 'In Progress', 'Test & Review', 'Complete', 'On Hold', 'Cancel'];
+
+    const DEFAULT_DATA = {
+      sprints: [
+        {
+          id: 'SPRINT-1',
+          name: 'SPRINT 1 - Preliminary & Requirement',
+          goal: 'Menyelesaikan analisis kebutuhan bisnis, desain solusi, dokumen PRD, Tech Spec, dan WBS.',
+          start: '2026-07-01',
+          end: '2026-07-17'
+        },
+        {
+          id: 'SPRINT-2',
+          name: 'SPRINT 2 - Master Data Pemeriksa',
+          goal: 'Membangun skema DB, CRUD API, halaman UI Master Data Pemeriksa, dan trigger alur sirkulasi.',
+          start: '2026-07-20',
+          end: '2026-07-31'
+        },
+        {
+          id: 'SPRINT-3',
+          name: 'SPRINT 3 - Monitoring Sirkulasi & Arsip',
+          goal: 'Menghadirkan fitur monitoring sirkulasi surat, filter jabatan aktif, arsip surat, dan regression testing.',
+          start: '2026-08-03',
+          end: '2026-08-14'
+        }
+      ],
+      tasks: [
+        { id: 'TSK-01', sprintId: 'SPRINT-1', name: 'Gathering user requirement & identifikasi masalah', category: 'Analysis & Docs', pic: 'RIKY', priority: 'High', status: 'Complete', sp: 3, pct: 100, start: '2026-07-01', due: '2026-07-05', note: 'Deliverable: Dokumen notulensi wawancara & problem statement' },
+        { id: 'TSK-02', sprintId: 'SPRINT-1', name: 'Analisis proses bisnis & pemetaan backlog', category: 'Analysis & Docs', pic: 'RIKY', priority: 'High', status: 'Complete', sp: 3, pct: 100, start: '2026-07-04', due: '2026-07-08', note: 'Deliverable: Flow As-Is / To-Be & daftar backlog prioritas' },
+        { id: 'TSK-03', sprintId: 'SPRINT-1', name: 'Desain solusi & penyusunan dokumen PRD', category: 'Analysis & Docs', pic: 'SYIFA', priority: 'High', status: 'Complete', sp: 5, pct: 100, start: '2026-07-07', due: '2026-07-12', note: 'Deliverable: Dokumen PRD RFC Surat Online v1.0 (Approved)' },
+        { id: 'TSK-04', sprintId: 'SPRINT-1', name: 'Penyusunan dokumen Tech Spec & arsitektur API', category: 'Analysis & Docs', pic: 'FAUZEIN', priority: 'High', status: 'Complete', sp: 5, pct: 100, start: '2026-07-10', due: '2026-07-15', note: 'Deliverable: Tech Spec, kontrak API & rancangan ERD' },
+        { id: 'TSK-05', sprintId: 'SPRINT-1', name: 'Penyusunan WBS, project plan & SK penugasan tim', category: 'PM / Governance', pic: 'SYIFA', priority: 'Medium', status: 'Complete', sp: 2, pct: 100, start: '2026-07-13', due: '2026-07-17', note: 'Deliverable: WBS baseline & SK penugasan tim proyek' },
+
+        { id: 'TSK-06', sprintId: 'SPRINT-2', name: 'Buat DDL tabel mail_number_checker, unique constraint & index', category: 'Database', pic: 'SEKAR', priority: 'High', status: 'Complete', sp: 3, pct: 100, start: '2026-07-20', due: '2026-07-22', note: 'Deliverable: Script migrasi DB & index terpasang di staging' },
+        { id: 'TSK-07', sprintId: 'SPRINT-2', name: 'Buat CRUD API mail_number_checker & wrapper GetJabatan/GetPegawai', category: 'Backend API', pic: 'FAUZEIN', priority: 'High', status: 'Complete', sp: 5, pct: 100, start: '2026-07-21', due: '2026-07-26', note: 'Endpoint dev-gateway + validasi data & aturan delete' },
+        { id: 'TSK-08', sprintId: 'SPRINT-2', name: 'Buat halaman Master Data Pemeriksa (form input & datatable action)', category: 'Frontend UI', pic: 'ILHAM', priority: 'High', status: 'Complete', sp: 5, pct: 100, start: '2026-07-23', due: '2026-07-28', note: 'Mendukung Create, Update, Delete & Toggle status aktif' },
+        { id: 'TSK-09', sprintId: 'SPRINT-2', name: 'Buat trigger update template_flow & review_history', category: 'Database', pic: 'SEKAR', priority: 'Medium', status: 'Test & Review', sp: 3, pct: 80, start: '2026-07-27', due: '2026-07-30', note: 'Sedang verifikasi trigger DB pada skenario revisi flow' },
+        { id: 'TSK-10', sprintId: 'SPRINT-2', name: 'Update UpdateController alur sirkulasi & kode pemilik proses', category: 'Backend API', pic: 'FAUZEIN', priority: 'High', status: 'Test & Review', sp: 5, pct: 80, start: '2026-07-28', due: '2026-07-31', note: 'Sinkronisasi SOTK terbaru (Baso, Soang & RIS Igrace)' },
+
+        { id: 'TSK-11', sprintId: 'SPRINT-3', name: 'Buat API monitoring sirkulasi & implementasi pagination', category: 'Backend API', pic: 'FAUZEIN', priority: 'High', status: 'Complete', sp: 5, pct: 100, start: '2026-08-03', due: '2026-08-06', note: 'Pagination server-side & filter status sirkulasi selesai' },
+        { id: 'TSK-12', sprintId: 'SPRINT-3', name: 'Implementasi query durasi sirkulasi & API arsipkan surat', category: 'Backend API', pic: 'AZMI', priority: 'High', status: 'In Progress', sp: 5, pct: 50, start: '2026-08-05', due: '2026-08-10', note: 'Optimasi query durasi proses & endpoint POST arsip surat' },
+        { id: 'TSK-13', sprintId: 'SPRINT-3', name: 'Buat halaman Monitoring Sirkulasi, datatable & filter jabatan aktif', category: 'Frontend UI', pic: 'ILHAM', priority: 'High', status: 'In Progress', sp: 5, pct: 50, start: '2026-08-06', due: '2026-08-11', note: 'Select option jabatan aktif & penambahan kolom durasi' },
+        { id: 'TSK-14', sprintId: 'SPRINT-3', name: 'Implementasi aksi Detil & tombol Arsipkan Surat di monitoring', category: 'Frontend UI', pic: 'ISMI', priority: 'Medium', status: 'Not Started', sp: 3, pct: 0, start: '2026-08-10', due: '2026-08-13', note: 'Menunggu endpoint arsip TSK-12 siap di environment staging' },
+        { id: 'TSK-15', sprintId: 'SPRINT-3', name: 'Execute test case & regression testing modul Surat Online', category: 'QA & Testing', pic: 'GUSDIO', priority: 'High', status: 'On Hold', sp: 5, pct: 25, start: '2026-08-11', due: '2026-08-14', note: 'Tertahan menunggu integrasi UI TSK-13 & TSK-14 selesai' }
+      ]
+    };
+
+    let state = loadState();
+    let activeView = 'kanban';
+    let selectedSprintId = 'ALL';
+    let sortKey = 'id';
+    let sortAsc = true;
+    let draggedTaskId = null;
+
+    function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.sprints) && Array.isArray(parsed.tasks)) return parsed;
+        }
+      } catch (e) {}
+      return clone(DEFAULT_DATA);
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function picColor(name) {
+      const palette = ['#2563eb', '#0d9488', '#7c3aed', '#db2777', '#d97706', '#059669', '#4f46e5', '#0284c7'];
+      let h = 0;
+      for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+      return palette[h % palette.length];
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso + 'T00:00:00');
+      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function daysBetween(a, b) {
+      if (!a || !b) return '-';
+      const diff = Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000) + 1;
+      return diff > 0 ? diff : 1;
+    }
+
+    function getFilteredTasks() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const fPic = document.getElementById('filterPic').value;
+      const fPrio = document.getElementById('filterPrio').value;
+      const fStatus = document.getElementById('filterStatus').value;
+      const fCat = document.getElementById('filterCat').value;
+
+      return state.tasks.filter(t => {
+        if (selectedSprintId !== 'ALL' && t.sprintId !== selectedSprintId) return false;
+        if (fPic && t.pic !== fPic) return false;
+        if (fPrio && t.priority !== fPrio) return false;
+        if (fStatus && t.status !== fStatus) return false;
+        if (fCat && t.category !== fCat) return false;
+        if (q) {
+          const hay = `${t.id} ${t.name} ${t.note} ${t.pic} ${t.category}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function populateFilterSelects() {
+      const fill = (id, label, items) => {
+        const el = document.getElementById(id);
+        const curr = el.value;
+        el.innerHTML = `<option value="">${label}</option>` + items.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+        el.value = curr;
+      };
+      fill('filterPic', 'Semua PIC', PICS);
+      fill('filterPrio', 'Semua Priority', PRIORITIES);
+      fill('filterStatus', 'Semua Status', ALL_STATUSES);
+      fill('filterCat', 'Semua Kategori', CATEGORIES);
+
+      document.getElementById('fCat').innerHTML = CATEGORIES.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+      document.getElementById('fPic').innerHTML = PICS.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+      document.getElementById('fPrio').innerHTML = PRIORITIES.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+      document.getElementById('fStatus').innerHTML = ALL_STATUSES.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+      document.getElementById('fSprint').innerHTML = state.sprints.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+    }
+
+    function renderKpis() {
+      const scoped = selectedSprintId === 'ALL' ? state.tasks : state.tasks.filter(t => t.sprintId === selectedSprintId);
+      const total = scoped.length;
+      const done = scoped.filter(t => t.status === 'Complete').length;
+      const active = scoped.filter(t => t.status === 'In Progress' || t.status === 'Test & Review').length;
+      const totalSp = scoped.reduce((a, t) => a + Number(t.sp || 0), 0);
+      const doneSp = scoped.filter(t => t.status === 'Complete').reduce((a, t) => a + Number(t.sp || 0), 0);
+      const avgPct = total ? Math.round(scoped.reduce((a, t) => a + Number(t.pct || 0), 0) / total) : 0;
+
+      const scopeLabel = selectedSprintId === 'ALL' ? 'Seluruh 3 Sprint' : (state.sprints.find(s => s.id === selectedSprintId)?.id || '');
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Total Tasks (${esc(scopeLabel)})</div>
+          <div class="kpi-value">${total}</div>
+          <div class="kpi-sub">${done} selesai • ${total - done} tersisa</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active / Review</div>
+          <div class="kpi-value" style="color:var(--info);">${active}</div>
+          <div class="kpi-sub">Sedang dikerjakan &amp; review</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Story Points</div>
+          <div class="kpi-value">${doneSp} <span style="font-size:14px;color:var(--text-muted);font-weight:600;">/ ${totalSp} SP</span></div>
+          <div class="kpi-sub">Kapasitas selesai</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Progress Rata-rata</div>
+          <div class="kpi-value" style="color:var(--success);">${avgPct}%</div>
+          <div class="progress-track"><div class="progress-fill" style="width:${avgPct}%"></div></div>
+        </div>
+      `;
+    }
+
+    function renderSprintStrip() {
+      const allTotal = state.tasks.length;
+      const allDone = state.tasks.filter(t => t.status === 'Complete').length;
+      const allPct = allTotal ? Math.round(state.tasks.reduce((a, t) => a + Number(t.pct || 0), 0) / allTotal) : 0;
+
+      let html = `
+        <div class="sprint-card ${selectedSprintId === 'ALL' ? 'active' : ''}" data-sprint="ALL">
+          <div class="sprint-head">
+            <span class="sprint-title">Semua Sprint (${state.sprints.length})</span>
+            <span class="badge status-In Progress">${allPct}%</span>
+          </div>
+          <div class="sprint-dates">01 Jul 2026 – 14 Agu 2026</div>
+          <div class="sprint-goal">Tampilkan seluruh backlog lintas sprint dalam proyek RFC Surat Online.</div>
+          <div class="sprint-meta"><span>${allDone}/${allTotal} Tasks</span><span>${state.tasks.reduce((a,t)=>a+Number(t.sp||0),0)} SP</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${allPct}%"></div></div>
+        </div>
+      `;
+
+      for (const sp of state.sprints) {
+        const list = state.tasks.filter(t => t.sprintId === sp.id);
+        const done = list.filter(t => t.status === 'Complete').length;
+        const pct = list.length ? Math.round(list.reduce((a, t) => a + Number(t.pct || 0), 0) / list.length) : 0;
+        const spTotal = list.reduce((a, t) => a + Number(t.sp || 0), 0);
+        const badgeCls = pct === 100 ? 'status-Complete' : (pct > 0 ? 'status-In Progress' : 'status-Not Started');
+
+        html += `
+          <div class="sprint-card ${selectedSprintId === sp.id ? 'active' : ''}" data-sprint="${esc(sp.id)}">
+            <div class="sprint-head">
+              <span class="sprint-title">${esc(sp.name)}</span>
+              <span class="badge ${badgeCls}">${pct}%</span>
+            </div>
+            <div class="sprint-dates">${formatDate(sp.start)} – ${formatDate(sp.end)} (${daysBetween(sp.start, sp.end)} hari)</div>
+            <div class="sprint-goal">${esc(sp.goal)}</div>
+            <div class="sprint-meta"><span>${done}/${list.length} Tasks</span><span>${spTotal} SP</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }
+
+      const el = document.getElementById('sprintStrip');
+      el.innerHTML = html;
+      el.querySelectorAll('.sprint-card').forEach(card => {
+        card.addEventListener('click', () => {
+          selectedSprintId = card.dataset.sprint;
+          render();
+        });
+      });
+    }
+
+    function renderKanban(tasks) {
+      const colsHtml = KANBAN_COLS.map(colStatus => {
+        const items = tasks.filter(t => t.status === colStatus);
+        const cards = items.map(t => {
+          const spName = state.sprints.find(s => s.id === t.sprintId)?.id || t.sprintId;
+          return `
+            <div class="task-card" draggable="true" data-id="${esc(t.id)}">
+              <div class="task-card-top">
+                <span class="task-id">${esc(t.id)} • ${esc(spName)}</span>
+                <span class="badge prio-${esc(t.priority)}">${esc(t.priority)}</span>
+              </div>
+              <div class="task-title">${esc(t.name)}</div>
+              ${t.note ? `<div class="task-note">${esc(t.note)}</div>` : ''}
+              <div class="task-tags">
+                <span class="tag">${esc(t.category)}</span>
+                <span class="tag">${Number(t.sp)} SP</span>
+                <span class="tag">${Number(t.pct)}%</span>
+              </div>
+              <div class="task-foot">
+                <span class="pic-pill">
+                  <span class="avatar" style="background:${picColor(t.pic)}">${esc(t.pic.slice(0, 2))}</span>
+                  ${esc(t.pic)}
+                </span>
+                <span>Due ${formatDate(t.due)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="kanban-col" data-status="${esc(colStatus)}">
+            <div class="kanban-col-head">
+              <span class="badge status-${esc(colStatus)}">${esc(colStatus)}</span>
+              <span class="kanban-count">${items.length}</span>
+            </div>
+            ${cards || '<div class="empty-state">Tidak ada task</div>'}
+          </div>
+        `;
+      }).join('');
+
+      const main = document.getElementById('mainView');
+      main.innerHTML = `<div class="kanban">${colsHtml}</div>`;
+
+      main.querySelectorAll('.task-card').forEach(card => {
+        card.addEventListener('click', () => openTaskModal(card.dataset.id));
+        card.addEventListener('dragstart', () => {
+          draggedTaskId = card.dataset.id;
+          card.classList.add('dragging');
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          draggedTaskId = null;
+        });
+      });
+
+      main.querySelectorAll('.kanban-col').forEach(col => {
+        col.addEventListener('dragover', e => {
+          e.preventDefault();
+          col.classList.add('drag-over');
+        });
+        col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+        col.addEventListener('drop', e => {
+          e.preventDefault();
+          col.classList.remove('drag-over');
+          if (!draggedTaskId) return;
+          const newStatus = col.dataset.status;
+          const task = state.tasks.find(t => t.id === draggedTaskId);
+          if (task && task.status !== newStatus) {
+            task.status = newStatus;
+            task.pct = STATUS_PCT[newStatus] ?? task.pct;
+            saveState();
+            render();
+          }
+        });
+      });
+    }
+
+    function renderTable(tasks) {
+      const sorted = [...tasks].sort((a, b) => {
+        let va = a[sortKey] ?? '';
+        let vb = b[sortKey] ?? '';
+        if (sortKey === 'sp' || sortKey === 'pct') {
+          va = Number(va); vb = Number(vb);
+        } else {
+          va = String(va).toLowerCase(); vb = String(vb).toLowerCase();
+        }
+        if (va < vb) return sortAsc ? -1 : 1;
+        if (va > vb) return sortAsc ? 1 : -1;
+        return 0;
+      });
+
+      const rows = sorted.map(t => {
+        const spName = state.sprints.find(s => s.id === t.sprintId)?.id || t.sprintId;
+        const statusOpts = ALL_STATUSES.map(s => `<option value="${esc(s)}" ${t.status === s ? 'selected' : ''}>${esc(s)}</option>`).join('');
+        return `
+          <tr>
+            <td><strong>${esc(t.id)}</strong></td>
+            <td><span class="tag">${esc(spName)}</span></td>
+            <td>
+              <div style="font-weight:600;">${esc(t.name)}</div>
+              ${t.note ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(t.note)}</div>` : ''}
+            </td>
+            <td>${esc(t.category)}</td>
+            <td>
+              <span class="pic-pill">
+                <span class="avatar" style="background:${picColor(t.pic)}">${esc(t.pic.slice(0, 2))}</span>
+                ${esc(t.pic)}
+              </span>
+            </td>
+            <td><span class="badge prio-${esc(t.priority)}">${esc(t.priority)}</span></td>
+            <td>
+              <select class="inline-select status-${esc(t.status)}" data-inline-status="${esc(t.id)}">${statusOpts}</select>
+            </td>
+            <td style="text-align:center;font-weight:700;">${Number(t.sp)}</td>
+            <td style="min-width:95px;">
+              <div style="font-weight:700;font-size:12px;">${Number(t.pct)}%</div>
+              <div class="progress-track" style="height:6px;margin-top:4px;"><div class="progress-fill" style="width:${Number(t.pct)}%"></div></div>
+            </td>
+            <td style="white-space:nowrap;font-size:12px;">
+              ${formatDate(t.start)}<br/>
+              <span style="color:var(--text-muted);">s.d. ${formatDate(t.due)} (${daysBetween(t.start, t.due)}h)</span>
+            </td>
+            <td><button class="btn-sm" data-edit-id="${esc(t.id)}">Edit</button></td>
+          </tr>
+        `;
+      }).join('');
+
+      const arrow = k => sortKey === k ? (sortAsc ? ' ▲' : ' ▼') : '';
+      const main = document.getElementById('mainView');
+      main.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-sort="id">ID${arrow('id')}</th>
+                <th data-sort="sprintId">Sprint${arrow('sprintId')}</th>
+                <th data-sort="name">Task &amp; Deliverable${arrow('name')}</th>
+                <th data-sort="category">Kategori${arrow('category')}</th>
+                <th data-sort="pic">PIC${arrow('pic')}</th>
+                <th data-sort="priority">Priority${arrow('priority')}</th>
+                <th data-sort="status">Status${arrow('status')}</th>
+                <th data-sort="sp" style="text-align:center;">SP${arrow('sp')}</th>
+                <th data-sort="pct">Progress${arrow('pct')}</th>
+                <th data-sort="due">Timeline${arrow('due')}</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows || '<tr><td colspan="11" class="empty-state">Tidak ada task yang sesuai filter.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      main.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const k = th.dataset.sort;
+          if (sortKey === k) sortAsc = !sortAsc;
+          else { sortKey = k; sortAsc = true; }
+          renderTable(getFilteredTasks());
+        });
+      });
+
+      main.querySelectorAll('select[data-inline-status]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const task = state.tasks.find(t => t.id === sel.dataset.inlineStatus);
+          if (task) {
+            task.status = sel.value;
+            task.pct = STATUS_PCT[sel.value] ?? task.pct;
+            saveState();
+            render();
+          }
+        });
+      });
+
+      main.querySelectorAll('button[data-edit-id]').forEach(btn => {
+        btn.addEventListener('click', () => openTaskModal(btn.dataset.editId));
+      });
+    }
+
+    function renderAnalytics(tasks) {
+      const picStats = PICS.map(pic => {
+        const list = tasks.filter(t => t.pic === pic);
+        const done = list.filter(t => t.status === 'Complete').length;
+        const sp = list.reduce((a, t) => a + Number(t.sp || 0), 0);
+        const pct = list.length ? Math.round(list.reduce((a, t) => a + Number(t.pct || 0), 0) / list.length) : 0;
+        return { pic, total: list.length, done, sp, pct };
+      }).sort((a, b) => b.sp - a.sp);
+
+      const statusStats = ALL_STATUSES.map(st => {
+        const list = tasks.filter(t => t.status === st);
+        const sp = list.reduce((a, t) => a + Number(t.sp || 0), 0);
+        const share = tasks.length ? Math.round((list.length / tasks.length) * 100) : 0;
+        return { st, count: list.length, sp, share };
+      });
+
+      const catStats = CATEGORIES.map(cat => {
+        const list = tasks.filter(t => t.category === cat);
+        const sp = list.reduce((a, t) => a + Number(t.sp || 0), 0);
+        const pct = list.length ? Math.round(list.reduce((a, t) => a + Number(t.pct || 0), 0) / list.length) : 0;
+        return { cat, count: list.length, sp, pct };
+      });
+
+      document.getElementById('mainView').innerHTML = `
+        <div class="analytics-grid">
+          <div class="panel">
+            <h3>Beban Kerja per PIC</h3>
+            ${picStats.map(p => `
+              <div class="stat-row">
+                <div class="stat-row-top">
+                  <span class="pic-pill">
+                    <span class="avatar" style="background:${picColor(p.pic)}">${esc(p.pic.slice(0, 2))}</span>
+                    ${esc(p.pic)}
+                  </span>
+                  <span><strong>${p.done}/${p.total}</strong> task • ${p.sp} SP (${p.pct}%)</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:${p.pct}%"></div></div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="panel">
+            <h3>Distribusi Status Task</h3>
+            ${statusStats.map(s => `
+              <div class="stat-row">
+                <div class="stat-row-top">
+                  <span class="badge status-${esc(s.st)}">${esc(s.st)}</span>
+                  <span><strong>${s.count}</strong> task (${s.share}%) • ${s.sp} SP</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:${s.share}%"></div></div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="panel">
+            <h3>Progress per Kategori</h3>
+            ${catStats.map(c => `
+              <div class="stat-row">
+                <div class="stat-row-top">
+                  <strong>${esc(c.cat)}</strong>
+                  <span>${c.count} task • ${c.sp} SP (${c.pct}%)</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:${c.pct}%"></div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      populateFilterSelects();
+      renderKpis();
+      renderSprintStrip();
+      const tasks = getFilteredTasks();
+      if (activeView === 'kanban') renderKanban(tasks);
+      else if (activeView === 'table') renderTable(tasks);
+      else renderAnalytics(tasks);
+    }
+
+    // Task Modal
+    function openTaskModal(editId = null) {
+      populateFilterSelects();
+      const modal = document.getElementById('taskModal');
+      const delBtn = document.getElementById('btnDeleteTask');
+      if (editId) {
+        const t = state.tasks.find(x => x.id === editId);
+        if (!t) return;
+        document.getElementById('taskModalTitle').textContent = `Edit Task — ${t.id}`;
+        document.getElementById('fEditId').value = t.id;
+        document.getElementById('fId').value = t.id;
+        document.getElementById('fSprint').value = t.sprintId;
+        document.getElementById('fName').value = t.name;
+        document.getElementById('fCat').value = t.category;
+        document.getElementById('fPic').value = t.pic;
+        document.getElementById('fPrio').value = t.priority;
+        document.getElementById('fStatus').value = t.status;
+        document.getElementById('fSp').value = t.sp;
+        document.getElementById('fPct').value = t.pct;
+        document.getElementById('fStart').value = t.start;
+        document.getElementById('fDue').value = t.due;
+        document.getElementById('fNote').value = t.note || '';
+        delBtn.style.display = 'inline-flex';
+      } else {
+        const nextNum = state.tasks.reduce((max, t) => {
+          const m = String(t.id).match(/(\d+)$/);
+          return m ? Math.max(max, Number(m[1])) : max;
+        }, 0) + 1;
+        const defaultSprint = selectedSprintId !== 'ALL' ? selectedSprintId : (state.sprints[0]?.id || '');
+        const spObj = state.sprints.find(s => s.id === defaultSprint);
+        document.getElementById('taskModalTitle').textContent = 'Tambah Task Baru';
+        document.getElementById('fEditId').value = '';
+        document.getElementById('fId').value = `TSK-${String(nextNum).padStart(2, '0')}`;
+        document.getElementById('fSprint').value = defaultSprint;
+        document.getElementById('fName').value = '';
+        document.getElementById('fCat').value = CATEGORIES[2];
+        document.getElementById('fPic').value = PICS[0];
+        document.getElementById('fPrio').value = 'High';
+        document.getElementById('fStatus').value = 'Not Started';
+        document.getElementById('fSp').value = 3;
+        document.getElementById('fPct').value = 0;
+        document.getElementById('fStart').value = spObj?.start || '2026-08-03';
+        document.getElementById('fDue').value = spObj?.end || '2026-08-14';
+        document.getElementById('fNote').value = '';
+        delBtn.style.display = 'none';
+      }
+      modal.classList.add('open');
+    }
+
+    document.getElementById('fStatus').addEventListener('change', e => {
+      const auto = STATUS_PCT[e.target.value];
+      if (auto !== undefined) document.getElementById('fPct').value = auto;
+    });
+
+    document.getElementById('taskForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('fEditId').value;
+      const obj = {
+        id: document.getElementById('fId').value.trim(),
+        sprintId: document.getElementById('fSprint').value,
+        name: document.getElementById('fName').value.trim(),
+        category: document.getElementById('fCat').value,
+        pic: document.getElementById('fPic').value,
+        priority: document.getElementById('fPrio').value,
+        status: document.getElementById('fStatus').value,
+        sp: Number(document.getElementById('fSp').value),
+        pct: Number(document.getElementById('fPct').value),
+        start: document.getElementById('fStart').value,
+        due: document.getElementById('fDue').value,
+        note: document.getElementById('fNote').value.trim()
+      };
+      if (editId) {
+        const idx = state.tasks.findIndex(t => t.id === editId);
+        if (idx >= 0) state.tasks[idx] = obj;
+      } else {
+        state.tasks.push(obj);
+      }
+      saveState();
+      document.getElementById('taskModal').classList.remove('open');
+      render();
+    });
+
+    document.getElementById('btnDeleteTask').addEventListener('click', () => {
+      const editId = document.getElementById('fEditId').value;
+      if (editId && confirm(`Hapus task ${editId}?`)) {
+        state.tasks = state.tasks.filter(t => t.id !== editId);
+        saveState();
+        document.getElementById('taskModal').classList.remove('open');
+        render();
+      }
+    });
+
+    // Sprint Modal
+    function openSprintModal() {
+      const wrap = document.getElementById('sprintListEditor');
+      wrap.innerHTML = state.sprints.map((s, idx) => renderSprintEditorRow(s, idx)).join('');
+      document.getElementById('sprintModal').classList.add('open');
+    }
+
+    function renderSprintEditorRow(s, idx) {
+      return `
+        <div class="panel sprint-edit-row" style="padding:12px;" data-idx="${idx}">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Sprint ID</label>
+              <input class="input se-id" value="${esc(s.id)}" />
+            </div>
+            <div class="form-group">
+              <label>Nama Sprint</label>
+              <input class="input se-name" value="${esc(s.name)}" />
+            </div>
+            <div class="form-group">
+              <label>Start Date</label>
+              <input class="input se-start" type="date" value="${esc(s.start)}" />
+            </div>
+            <div class="form-group">
+              <label>End Date</label>
+              <input class="input se-end" type="date" value="${esc(s.end)}" />
+            </div>
+            <div class="form-group full">
+              <label>Sprint Goal</label>
+              <input class="input se-goal" value="${esc(s.goal)}" />
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById('btnAddSprintRow').addEventListener('click', () => {
+      const wrap = document.getElementById('sprintListEditor');
+      const idx = wrap.querySelectorAll('.sprint-edit-row').length + 1;
+      const div = document.createElement('div');
+      div.innerHTML = renderSprintEditorRow({
+        id: `SPRINT-${idx}`,
+        name: `SPRINT ${idx} - Nama Sprint`,
+        start: '2026-08-17',
+        end: '2026-08-28',
+        goal: ''
+      }, idx - 1);
+      wrap.appendChild(div.firstElementChild);
+    });
+
+    document.getElementById('btnSaveSprints').addEventListener('click', () => {
+      const rows = Array.from(document.querySelectorAll('.sprint-edit-row'));
+      state.sprints = rows.map(r => ({
+        id: r.querySelector('.se-id').value.trim(),
+        name: r.querySelector('.se-name').value.trim(),
+        start: r.querySelector('.se-start').value,
+        end: r.querySelector('.se-end').value,
+        goal: r.querySelector('.se-goal').value.trim()
+      })).filter(s => s.id && s.name);
+      saveState();
+      document.getElementById('sprintModal').classList.remove('open');
+      render();
+    });
+
+    // CSV & JSON Export/Import
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const headers = ['Task ID', 'Sprint', 'Task Name', 'Category', 'PIC', 'Priority', 'Status', 'Story Points', '% Progress', 'Start Date', 'Due Date', 'Deliverable / Notes'];
+      const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.map(csvEsc).join(',')];
+      for (const t of getFilteredTasks()) {
+        const spName = state.sprints.find(s => s.id === t.sprintId)?.name || t.sprintId;
+        lines.push([t.id, spName, t.name, t.category, t.pic, t.priority, t.status, t.sp, `${t.pct}%`, t.start, t.due, t.note].map(csvEsc).join(','));
+      }
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, 'sprint_tracker_export.csv');
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, 'sprint_tracker_backup.json');
+    });
+
+    document.getElementById('btnImportJson').addEventListener('click', () => {
+      document.getElementById('importFileInput').click();
+    });
+
+    document.getElementById('importFileInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.sprints) && Array.isArray(parsed.tasks)) {
+            state = parsed;
+            saveState();
+            render();
+            alert('Data sprint berhasil di-import!');
+          } else {
+            alert('Format JSON tidak valid.');
+          }
+        } catch (err) {
+          alert('Gagal membaca file JSON: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // Event wiring
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeView = btn.dataset.view;
+        render();
+      });
+    });
+
+    ['searchInput', 'filterPic', 'filterPrio', 'filterStatus', 'filterCat'].forEach(id => {
+      document.getElementById(id).addEventListener('input', render);
+      document.getElementById(id).addEventListener('change', render);
+    });
+
+    document.getElementById('btnClearFilter').addEventListener('click', () => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterPic').value = '';
+      document.getElementById('filterPrio').value = '';
+      document.getElementById('filterStatus').value = '';
+      document.getElementById('filterCat').value = '';
+      selectedSprintId = 'ALL';
+      render();
+    });
+
+    document.getElementById('btnAddTask').addEventListener('click', () => openTaskModal(null));
+    document.getElementById('closeTaskModal').addEventListener('click', () => document.getElementById('taskModal').classList.remove('open'));
+    document.getElementById('cancelTaskModal').addEventListener('click', () => document.getElementById('taskModal').classList.remove('open'));
+    document.getElementById('btnManageSprints').addEventListener('click', openSprintModal);
+    document.getElementById('closeSprintModal').addEventListener('click', () => document.getElementById('sprintModal').classList.remove('open'));
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      if (confirm('Kembalikan data ke 3 sprint sample awal (15 tasks)? Perubahan lokal akan ditimpa.')) {
+        state = clone(DEFAULT_DATA);
+        selectedSprintId = 'ALL';
+        saveState();
+        render();
+      }
+    });
+
+    // Theme
+    const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+    if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem(THEME_KEY, next);
+    });
+
+    // Close modals on backdrop click
+    ['taskModal', 'sprintModal'].forEach(id => {
+      document.getElementById(id).addEventListener('click', e => {
+        if (e.target.id === id) e.target.classList.remove('open');
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

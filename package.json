@@ -1,0 +1,20 @@
+{
+  "name": "sprint-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sprint Tracker RFC Surat Online — Express, Neon Postgres, Vercel",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node lib/validate.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2",
+    "express": "^4.21.2"
+  }
+}

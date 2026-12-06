@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sprint Tracker — RFC Surat Online (Juli 2026)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">ST</div>
+        <div>
+          <h1>Sprint Tracker</h1>
+          <p>Redesigned dari <code>timeline.xlsx</code> • 3 Sprint Aktif • Simpan otomatis di database</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="btnAddTask">+ Tambah Task</button>
+        <button id="btnManageSprints">Kelola Sprint</button>
+        <button id="btnExportCsv">Export CSV</button>
+        <button id="btnExportJson">Backup JSON</button>
+        <button id="btnImportJson">Import JSON</button>
+        <input type="file" id="importFileInput" accept=".json" hidden />
+        <button id="btnTheme" title="Ganti Tema">Tema</button>
+        <button class="btn-danger" id="btnReset" style="visibility: hidden">Reset Sample</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+    <section class="sprint-strip" id="sprintStrip"></section>
+
+    <section class="toolbar">
+      <div class="tabs">
+        <button class="tab-btn active" data-view="kanban">Kanban Board</button>
+        <button class="tab-btn" data-view="table">Daftar Task</button>
+        <button class="tab-btn" data-view="analytics">Workload &amp; Analytics</button>
+      </div>
+      <div class="filters">
+        <input type="search" class="input" id="searchInput" placeholder="Cari task, ID, deliverable..." style="min-width: 210px;" />
+        <select id="filterPic"><option value="">Semua PIC</option></select>
+        <select id="filterPrio"><option value="">Semua Priority</option></select>
+        <select id="filterStatus"><option value="">Semua Status</option></select>
+        <select id="filterCat"><option value="">Semua Kategori</option></select>
+        <button class="btn-sm" id="btnClearFilter">Reset Filter</button>
+      </div>
+    </section>
+
+    <main id="mainView"><div class="empty-state">Memuat data sprint...</div></main>
+  </div>
+
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="taskModalTitle">Tambah Task</h2>
+        <button class="btn-sm" id="closeTaskModal">Tutup</button>
+      </div>
+      <form id="taskForm">
+        <input type="hidden" id="fEditId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="fId">Task ID</label>
+            <input class="input" id="fId" required placeholder="TSK-16" />
+          </div>
+          <div class="form-group">
+            <label for="fSprint">Sprint</label>
+            <select id="fSprint" required></select>
+          </div>
+          <div class="form-group full">
+            <label for="fName">Nama Task</label>
+            <input class="input" id="fName" required placeholder="Contoh: Implementasi validasi endpoint..." />
+          </div>
+          <div class="form-group">
+            <label for="fCat">Kategori</label>
+            <select id="fCat" required></select>
+          </div>
+          <div class="form-group">
+            <label for="fPic">PIC (Assigned To)</label>
+            <select id="fPic" required></select>
+          </div>
+          <div class="form-group">
+            <label for="fPrio">Priority</label>
+            <select id="fPrio" required></select>
+          </div>
+          <div class="form-group">
+            <label for="fStatus">Status</label>
+            <select id="fStatus" required></select>
+          </div>
+          <div class="form-group">
+            <label for="fSp">Story Points</label>
+            <input class="input" id="fSp" type="number" min="1" max="21" value="3" required />
+          </div>
+          <div class="form-group">
+            <label for="fPct">% Progress (otomatis ikut status, bisa diubah)</label>
+            <input class="input" id="fPct" type="number" min="0" max="100" step="5" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="fStart">Start Date</label>
+            <input class="input" id="fStart" type="date" required />
+          </div>
+          <div class="form-group">
+            <label for="fDue">Due Date</label>
+            <input class="input" id="fDue" type="date" required />
+          </div>
+          <div class="form-group full">
+            <label for="fNote">Deliverable / Catatan</label>
+            <textarea id="fNote" placeholder="Output yang diharapkan, link endpoint, atau catatan blocker..."></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-danger" id="btnDeleteTask" style="display:none;">Hapus Task</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" id="cancelTaskModal">Batal</button>
+            <button type="submit" class="btn-primary">Simpan Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="sprintModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Kelola Sprint</h2>
+        <button class="btn-sm" id="closeSprintModal">Tutup</button>
+      </div>
+      <div id="sprintListEditor" style="display:flex; flex-direction:column; gap:12px;"></div>
+      <div class="modal-foot">
+        <button type="button" id="btnAddSprintRow">+ Tambah Sprint</button>
+        <button type="button" class="btn-primary" id="btnSaveSprints">Simpan Perubahan Sprint</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

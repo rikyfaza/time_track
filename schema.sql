@@ -1,0 +1,36 @@
+-- Sprint Tracker schema.
+-- Aplikasi menerapkan skema ini otomatis pada request pertama.
+-- File ini untuk referensi / dijalankan manual di Neon SQL Editor bila perlu.
+
+CREATE TABLE IF NOT EXISTS sprints (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  goal TEXT NOT NULL DEFAULT '',
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY,
+  sprint_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  pic TEXT NOT NULL,
+  priority TEXT NOT NULL,
+  status TEXT NOT NULL,
+  sp INTEGER NOT NULL,
+  pct INTEGER NOT NULL,
+  start_date DATE NOT NULL,
+  due_date DATE NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS tasks_sprint_id_idx ON tasks (sprint_id);
+CREATE INDEX IF NOT EXISTS sprints_sort_order_idx ON sprints (sort_order);
+
+CREATE TABLE IF NOT EXISTS app_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
