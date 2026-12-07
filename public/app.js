@@ -18,10 +18,14 @@ let state = { sprints: [], tasks: [] };
 let booted = false;
 let saving = false;
 let activeView = 'kanban';
+let prevView = 'kanban';
 let selectedSprintId = 'ALL';
 let autoScrollLastSprint = true;
 let sortKey = 'id';
 let sortAsc = true;
+let sprintSortKey = 'id';
+let sprintSortAsc = true;
+let sprintSearchQuery = '';
 let draggedTaskId = null;
 
 async function api(path, options = {}) {
@@ -498,6 +502,7 @@ function render() {
   const tasks = getFilteredTasks();
   if (activeView === 'kanban') renderKanban(tasks);
   else if (activeView === 'table') renderTable(tasks);
+  else if (activeView === 'sprints') renderSprintsPage();
   else renderAnalytics(tasks);
 }
 
@@ -567,40 +572,262 @@ function readTaskForm() {
   };
 }
 
-function openSprintModal() {
+function renderSprintsPage() {
+  const q = sprintSearchQuery.trim().toLowerCase();
+  const enriched = state.sprints.map(sp => {
+    const list = state.tasks.filter(t => t.sprintId === sp.id);
+    const done = list.filter(t => t.status === 'Complete').length;
+    const totalSP = list.reduce((a, t) => a + Number(t.sp || 0), 0);
+    const pct = list.length ? Math.round(list.reduce((a, t) => a + Number(t.pct || 0), 0) / list.length) : 0;
+    return { ...sp, taskCount: list.length, doneCount: done, totalSP, pct };
+  }).filter(sp => {
+    if (!q) return true;
+    return [sp.id, sp.name, sp.goal].some(v => String(v || '').toLowerCase().includes(q));
+  });
+
+  const sorted = [...enriched].sort((a, b) => {
+    let va = a[sprintSortKey] ?? '';
+    let vb = b[sprintSortKey] ?? '';
+    if (sprintSortKey === 'totalSP' || sprintSortKey === 'pct') {
+      va = Number(va); vb = Number(vb);
+    } else {
+      va = String(va).toLowerCase(); vb = String(vb).toLowerCase();
+    }
+    if (va < vb) return sprintSortAsc ? -1 : 1;
+    if (va > vb) return sprintSortAsc ? 1 : -1;
+    return 0;
+  });
+
+  const sprintRows = sorted.map(sp => {
+    const badgeCls = sp.pct === 100 ? 'status-Complete' : (sp.pct > 0 ? 'status-In Progress' : 'status-Not Started');
+    return `
+      <tr>
+        <td><strong>${esc(sp.id)}</strong></td>
+        <td><div style="font-weight:600;">${esc(sp.name)}</div></td>
+        <td><div style="font-size:12px;color:var(--text-muted);max-width:300px;">${esc(sp.goal || '-')}</div></td>
+        <td style="white-space:nowrap;">${formatDate(sp.start)}</td>
+        <td style="white-space:nowrap;">${formatDate(sp.end)}</td>
+        <td style="min-width:120px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="badge ${badgeCls}">${sp.pct}%</span>
+            <span style="font-size:12px;color:var(--text-muted);">${sp.doneCount}/${sp.taskCount} Tasks</span>
+          </div>
+          <div class="progress-track" style="height:6px;margin-top:4px;"><div class="progress-fill" style="width:${sp.pct}%"></div></div>
+        </td>
+        <td style="text-align:center;font-weight:700;">${sp.totalSP}</td>
+        <td style="white-space:nowrap;">
+          <div style="display:flex;gap:6px;">
+            <button class="btn-sm" data-edit-sprint="${esc(sp.id)}">Edit</button>
+            <button class="btn-sm btn-danger" data-delete-sprint="${esc(sp.id)}">Hapus</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  const arrow = k => sprintSortKey === k ? (sprintSortAsc ? ' ▲' : ' ▼') : '';
+  const main = document.getElementById('mainView');
+  main.innerHTML = `
+    <div class="toolbar" style="margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="btn-sm" id="btnBackFromSprints">← Kembali</button>
+        <h2 style="font-size:16px;font-weight:700;margin:0;">Kelola Sprint (${sorted.length})</h2>
+      </div>
+      <div class="filters">
+        <input type="search" class="input" id="sprintSearchInput" value="${esc(sprintSearchQuery)}" placeholder="Cari sprint, ID, goal..." style="min-width:210px;" />
+        <button class="btn-primary" id="btnAddSprint">+ Tambah Sprint</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="id">ID${arrow('id')}</th>
+            <th data-sort="name">Nama Sprint${arrow('name')}</th>
+            <th data-sort="goal">Goal${arrow('goal')}</th>
+            <th data-sort="start">Tanggal Mulai${arrow('start')}</th>
+            <th data-sort="end">Tanggal Selesai${arrow('end')}</th>
+            <th data-sort="pct">Progress${arrow('pct')}</th>
+            <th data-sort="totalSP" style="text-align:center;">Total SP${arrow('totalSP')}</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sprintRows || '<tr><td colspan="8" class="empty-state">Tidak ada sprint.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  document.getElementById('btnBackFromSprints').addEventListener('click', () => {
+    activeView = prevView && prevView !== 'sprints' ? prevView : 'kanban';
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.view === activeView);
+    });
+    render();
+  });
+
+  document.getElementById('btnAddSprint').addEventListener('click', () => openSprintModal(null));
+
+  const searchInput = document.getElementById('sprintSearchInput');
+  searchInput.addEventListener('input', e => {
+    sprintSearchQuery = e.target.value;
+    const pos = e.target.selectionStart;
+    renderSprintsPage();
+    const nextInput = document.getElementById('sprintSearchInput');
+    if (nextInput) {
+      nextInput.focus();
+      nextInput.setSelectionRange(pos, pos);
+    }
+  });
+
+  main.querySelectorAll('th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const k = th.dataset.sort;
+      if (sprintSortKey === k) sprintSortAsc = !sprintSortAsc;
+      else { sprintSortKey = k; sprintSortAsc = true; }
+      renderSprintsPage();
+    });
+  });
+
+  main.querySelectorAll('button[data-edit-sprint]').forEach(btn => {
+    btn.addEventListener('click', () => openSprintModal(btn.dataset.editSprint));
+  });
+
+  main.querySelectorAll('button[data-delete-sprint]').forEach(btn => {
+    btn.addEventListener('click', () => deleteSprint(btn.dataset.deleteSprint));
+  });
+}
+
+function openSprintModal(sprintId = null) {
   if (!booted) return;
   const wrap = document.getElementById('sprintListEditor');
-  wrap.innerHTML = state.sprints.map((s, idx) => renderSprintEditorRow(s, idx)).join('');
+  const titleEl = document.getElementById('sprintModalTitle');
+  const sprint = sprintId ? (state.sprints.find(s => s.id === sprintId) || null) : null;
+
+  if (titleEl) {
+    titleEl.textContent = sprint ? `Edit Sprint — ${sprint.id}` : 'Tambah Sprint';
+  }
+  wrap.innerHTML = renderSprintForm(sprint);
+
+  const form = document.getElementById('sprintForm');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    saveSprint(new FormData(form));
+  });
+
   document.getElementById('sprintModal').classList.add('open');
 }
 
-function renderSprintEditorRow(s, idx) {
+function closeSprintModal() {
+  document.getElementById('sprintModal').classList.remove('open');
+}
+
+function renderSprintForm(sprint) {
+  const isEdit = sprint !== null;
+  const suggestedId = `SPRINT-${state.sprints.length + 1}`;
   return `
-    <div class="panel sprint-edit-row" style="padding:12px;" data-idx="${idx}">
+    <form id="sprintForm">
+      <input type="hidden" name="originalId" value="${isEdit ? esc(sprint.id) : ''}" />
       <div class="form-grid">
         <div class="form-group">
-          <label>Sprint ID</label>
-          <input class="input se-id" value="${esc(s.id)}" />
+          <label for="sfId">Sprint ID</label>
+          <input class="input" id="sfId" name="id" value="${isEdit ? esc(sprint.id) : esc(suggestedId)}" ${isEdit ? 'readonly' : ''} required />
         </div>
         <div class="form-group">
-          <label>Nama Sprint</label>
-          <input class="input se-name" value="${esc(s.name)}" />
+          <label for="sfName">Nama Sprint</label>
+          <input class="input" id="sfName" name="name" value="${isEdit ? esc(sprint.name) : ''}" placeholder="Contoh: SPRINT 4 - Integrasi..." required />
         </div>
         <div class="form-group">
-          <label>Start Date</label>
-          <input class="input se-start" type="date" value="${esc(s.start)}" />
+          <label for="sfStart">Tanggal Mulai</label>
+          <input class="input" id="sfStart" name="start" type="date" value="${isEdit ? esc(sprint.start) : ''}" required />
         </div>
         <div class="form-group">
-          <label>End Date</label>
-          <input class="input se-end" type="date" value="${esc(s.end)}" />
+          <label for="sfEnd">Tanggal Selesai</label>
+          <input class="input" id="sfEnd" name="end" type="date" value="${isEdit ? esc(sprint.end) : ''}" required />
         </div>
         <div class="form-group full">
-          <label>Sprint Goal</label>
-          <input class="input se-goal" value="${esc(s.goal)}" />
+          <label for="sfGoal">Sprint Goal</label>
+          <textarea id="sfGoal" name="goal" placeholder="Tujuan utama sprint ini...">${isEdit ? esc(sprint.goal) : ''}</textarea>
         </div>
       </div>
-    </div>
+      <div class="modal-foot">
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button type="button" onclick="closeSprintModal()">Batal</button>
+          <button type="submit" class="btn-primary">${isEdit ? 'Update' : 'Simpan'}</button>
+        </div>
+      </div>
+    </form>
   `;
+}
+
+function saveSprint(formData) {
+  const getVal = key => String(formData instanceof FormData ? (formData.get(key) ?? '') : (formData[key] ?? '')).trim();
+  const originalId = getVal('originalId');
+  const sprintObj = {
+    id: getVal('id'),
+    name: getVal('name'),
+    start: getVal('start'),
+    end: getVal('end'),
+    goal: getVal('goal')
+  };
+
+  if (!sprintObj.id || !sprintObj.name || !sprintObj.start || !sprintObj.end) {
+    alert('Sprint ID, Nama Sprint, Tanggal Mulai, dan Tanggal Selesai wajib diisi.');
+    return;
+  }
+  if (sprintObj.end < sprintObj.start) {
+    alert('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
+    return;
+  }
+
+  let sprints;
+  if (originalId) {
+    const idx = state.sprints.findIndex(s => s.id === originalId);
+    if (idx < 0) {
+      alert('Sprint tidak ditemukan.');
+      return;
+    }
+    sprints = state.sprints.map((s, i) => (i === idx ? sprintObj : s));
+  } else {
+    if (state.sprints.some(s => s.id === sprintObj.id)) {
+      alert(`Sprint ID "${sprintObj.id}" sudah digunakan.`);
+      return;
+    }
+    sprints = [...state.sprints, sprintObj];
+  }
+
+  withSave(async () => {
+    await api('/api/sprints', { method: 'PUT', body: JSON.stringify({ sprints }) });
+    await loadSprints();
+    closeSprintModal();
+  });
+}
+
+function deleteSprint(sprintId) {
+  if (!booted) return;
+  if (state.sprints.length <= 1) {
+    alert('Minimal harus ada satu sprint.');
+    return;
+  }
+  const linkedTasks = state.tasks.filter(t => t.sprintId === sprintId).length;
+  if (linkedTasks > 0) {
+    alert(`Sprint ${sprintId} masih memiliki ${linkedTasks} task. Pindahkan atau hapus task terlebih dahulu.`);
+    return;
+  }
+  if (!confirm(`Hapus sprint ${sprintId}?`)) return;
+
+  const sprints = state.sprints.filter(s => s.id !== sprintId);
+  withSave(async () => {
+    await api('/api/sprints', { method: 'PUT', body: JSON.stringify({ sprints }) });
+    if (selectedSprintId === sprintId) selectedSprintId = 'ALL';
+    await loadSprints();
+  });
+}
+
+async function loadSprints() {
+  state = await api('/api/state');
+  render();
 }
 
 function downloadBlob(blob, filename) {
@@ -645,37 +872,6 @@ document.getElementById('btnDeleteTask').addEventListener('click', () => {
     await api('/api/tasks/' + encodeURIComponent(editId), { method: 'DELETE' });
     state.tasks = state.tasks.filter(t => t.id !== editId);
     document.getElementById('taskModal').classList.remove('open');
-    render();
-  });
-});
-
-document.getElementById('btnAddSprintRow').addEventListener('click', () => {
-  const wrap = document.getElementById('sprintListEditor');
-  const idx = wrap.querySelectorAll('.sprint-edit-row').length + 1;
-  const div = document.createElement('div');
-  div.innerHTML = renderSprintEditorRow({
-    id: `SPRINT-${idx}`,
-    name: `SPRINT ${idx} - Nama Sprint`,
-    start: '2026-08-17',
-    end: '2026-08-28',
-    goal: ''
-  }, idx - 1);
-  wrap.appendChild(div.firstElementChild);
-});
-
-document.getElementById('btnSaveSprints').addEventListener('click', () => {
-  const rows = Array.from(document.querySelectorAll('.sprint-edit-row'));
-  const sprints = rows.map(r => ({
-    id: r.querySelector('.se-id').value.trim(),
-    name: r.querySelector('.se-name').value.trim(),
-    start: r.querySelector('.se-start').value,
-    end: r.querySelector('.se-end').value,
-    goal: r.querySelector('.se-goal').value.trim()
-  })).filter(s => s.id && s.name);
-  withSave(async () => {
-    await api('/api/sprints', { method: 'PUT', body: JSON.stringify({ sprints }) });
-    state = await api('/api/state');
-    document.getElementById('sprintModal').classList.remove('open');
     render();
   });
 });
@@ -755,8 +951,14 @@ document.getElementById('btnClearFilter').addEventListener('click', () => {
 document.getElementById('btnAddTask').addEventListener('click', () => openTaskModal(null));
 document.getElementById('closeTaskModal').addEventListener('click', () => document.getElementById('taskModal').classList.remove('open'));
 document.getElementById('cancelTaskModal').addEventListener('click', () => document.getElementById('taskModal').classList.remove('open'));
-document.getElementById('btnManageSprints').addEventListener('click', openSprintModal);
-document.getElementById('closeSprintModal').addEventListener('click', () => document.getElementById('sprintModal').classList.remove('open'));
+document.getElementById('btnManageSprints').addEventListener('click', () => {
+  if (!booted) return;
+  if (activeView !== 'sprints') prevView = activeView;
+  activeView = 'sprints';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  render();
+});
+document.getElementById('closeSprintModal').addEventListener('click', closeSprintModal);
 
 document.getElementById('btnReset').addEventListener('click', () => {
   // if (!confirm('Kembalikan data ke 3 sprint sample awal (15 tasks)? Perubahan lokal akan ditimpa.')) return;
