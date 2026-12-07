@@ -19,6 +19,7 @@ let booted = false;
 let saving = false;
 let activeView = 'kanban';
 let selectedSprintId = 'ALL';
+let autoScrollLastSprint = true;
 let sortKey = 'id';
 let sortAsc = true;
 let draggedTaskId = null;
@@ -164,7 +165,7 @@ function renderSprintStrip() {
     : '-';
 
   let html = `
-    <div class="sprint-card ${selectedSprintId === 'ALL' ? 'active' : ''}" data-sprint="ALL">
+    <div class="sprint-card sprint-card-static ${selectedSprintId === 'ALL' ? 'active' : ''}" data-sprint="ALL" tabindex="0">
       <div class="sprint-head">
         <span class="sprint-title">Semua Sprint (${state.sprints.length})</span>
         <span class="badge status-In Progress">${allPct}%</span>
@@ -174,6 +175,7 @@ function renderSprintStrip() {
       <div class="sprint-meta"><span>${allDone}/${allTotal} Tasks</span><span>${state.tasks.reduce((a, t) => a + Number(t.sp || 0), 0)} SP</span></div>
       <div class="progress-track"><div class="progress-fill" style="width:${allPct}%"></div></div>
     </div>
+    <div class="sprint-scroll">
   `;
 
   for (const sp of state.sprints) {
@@ -184,7 +186,7 @@ function renderSprintStrip() {
     const badgeCls = pct === 100 ? 'status-Complete' : (pct > 0 ? 'status-In Progress' : 'status-Not Started');
 
     html += `
-      <div class="sprint-card ${selectedSprintId === sp.id ? 'active' : ''}" data-sprint="${esc(sp.id)}">
+      <div class="sprint-card ${selectedSprintId === sp.id ? 'active' : ''}" data-sprint="${esc(sp.id)}" tabindex="0">
         <div class="sprint-head">
           <span class="sprint-title">${esc(sp.name)}</span>
           <span class="badge ${badgeCls}">${pct}%</span>
@@ -197,7 +199,12 @@ function renderSprintStrip() {
     `;
   }
 
+  html += '</div>';
+
   const el = document.getElementById('sprintStrip');
+  const prevScroll = el.querySelector('.sprint-scroll');
+  const prevScrollLeft = prevScroll ? prevScroll.scrollLeft : 0;
+
   el.innerHTML = html;
   el.querySelectorAll('.sprint-card').forEach(card => {
     card.addEventListener('click', () => {
@@ -205,6 +212,18 @@ function renderSprintStrip() {
       render();
     });
   });
+
+  const scrollEl = el.querySelector('.sprint-scroll');
+  if (scrollEl) {
+    if (autoScrollLastSprint) {
+      scrollEl.scrollLeft = scrollEl.scrollWidth;
+      const lastCard = scrollEl.querySelector('.sprint-card.active') || scrollEl.lastElementChild;
+      if (lastCard) lastCard.focus({ preventScroll: true });
+      autoScrollLastSprint = false;
+    } else {
+      scrollEl.scrollLeft = prevScrollLeft;
+    }
+  }
 }
 
 function renderKanban(tasks) {
@@ -765,6 +784,10 @@ document.getElementById('btnTheme').addEventListener('click', () => {
 async function boot() {
   try {
     state = await api('/api/state');
+    if (state.sprints.length > 0) {
+      selectedSprintId = state.sprints[state.sprints.length - 1].id;
+    }
+    autoScrollLastSprint = true;
     booted = true;
     render();
   } catch (err) {
