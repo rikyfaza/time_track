@@ -511,6 +511,7 @@ function openTaskModal(editId = null) {
   populateFilterSelects();
   const modal = document.getElementById('taskModal');
   const delBtn = document.getElementById('btnDeleteTask');
+  const carryBtn = document.getElementById('btnCarryOverTask');
   if (editId) {
     const t = state.tasks.find(x => x.id === editId);
     if (!t) return;
@@ -529,6 +530,7 @@ function openTaskModal(editId = null) {
     document.getElementById('fDue').value = t.due;
     document.getElementById('fNote').value = t.note || '';
     delBtn.style.display = 'inline-flex';
+    carryBtn.style.display = t.status === 'Complete' ? 'none' : 'inline-flex';
   } else {
     const nextNum = state.tasks.reduce((max, t) => {
       const m = String(t.id).match(/(\d+)$/);
@@ -551,6 +553,7 @@ function openTaskModal(editId = null) {
     document.getElementById('fDue').value = spObj?.end || '2026-08-14';
     document.getElementById('fNote').value = '';
     delBtn.style.display = 'none';
+    carryBtn.style.display = 'none';
   }
   modal.classList.add('open');
 }
@@ -873,6 +876,24 @@ document.getElementById('btnDeleteTask').addEventListener('click', () => {
     state.tasks = state.tasks.filter(t => t.id !== editId);
     document.getElementById('taskModal').classList.remove('open');
     render();
+  });
+});
+
+document.getElementById('btnCarryOverTask').addEventListener('click', () => {
+  const editId = document.getElementById('fEditId').value;
+  if (!editId) return;
+  const task = state.tasks.find(t => t.id === editId);
+  if (!task) return;
+  if (task.status === 'Complete') {
+    alert('Task yang sudah Complete tidak dapat di-carry over.');
+    return;
+  }
+  withSave(async () => {
+    const res = await api('/api/tasks/' + encodeURIComponent(editId) + '/carry-over', { method: 'POST' });
+    state.tasks.push(res.task);
+    document.getElementById('taskModal').classList.remove('open');
+    render();
+    alert(`Task berhasil di-carry over ke ${res.nextSprint.name} (${res.task.id}).`);
   });
 });
 

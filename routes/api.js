@@ -26,6 +26,7 @@ router.put('/state', asyncHandler(state.replaceState));
 router.post('/reset', asyncHandler(state.resetState));
 
 router.post('/tasks', asyncHandler(tasks.create));
+router.post('/tasks/:id/carry-over', asyncHandler(tasks.carryOver));
 router.put('/tasks/:id', asyncHandler(tasks.update));
 router.patch('/tasks/:id', asyncHandler(tasks.patchStatus));
 router.delete('/tasks/:id', asyncHandler(tasks.remove));

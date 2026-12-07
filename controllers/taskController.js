@@ -28,4 +28,10 @@ async function remove(req, res) {
   res.json({ ok: true });
 }
 
-module.exports = { create, update, patchStatus, remove };
+async function carryOver(req, res) {
+  const id = asText(req.params.id, 'Task ID', { max: 64 });
+  const result = await db.carryOverTask(id);
+  res.status(201).json(result);
+}
+
+module.exports = { create, update, patchStatus, remove, carryOver };
