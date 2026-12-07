@@ -4,6 +4,7 @@ const { ready } = require('../lib/db');
 const state = require('../controllers/stateController');
 const tasks = require('../controllers/taskController');
 const sprints = require('../controllers/sprintController');
+const executors = require('../controllers/executorController');
 
 const router = express.Router();
 
@@ -32,5 +33,10 @@ router.patch('/tasks/:id', asyncHandler(tasks.patchStatus));
 router.delete('/tasks/:id', asyncHandler(tasks.remove));
 
 router.put('/sprints', asyncHandler(sprints.save));
+
+router.get('/executors', asyncHandler(executors.list));
+router.post('/executors', asyncHandler(executors.create));
+router.put('/executors/:id', asyncHandler(executors.update));
+router.delete('/executors/:id', asyncHandler(executors.remove));
 
 module.exports = router;

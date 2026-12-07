@@ -1,6 +1,5 @@
 const THEME_KEY = 'tracking_sprints';
 
-const PICS = ['RIKY', 'FADHIL', 'ILHAM', 'SEKAR', 'SYIFA', 'GUSDIO'];
 const PRIORITIES = ['High', 'Medium', 'Low'];
 const CATEGORIES = ['Analysis', 'Docs', 'Database', 'Backend API', 'Frontend UI', 'QA & Testing', 'PM / Governance'];
 const STATUS_PCT = {
@@ -15,6 +14,9 @@ const KANBAN_COLS = ['Not Started', 'In Progress', 'Test & Review', 'Complete', 
 const ALL_STATUSES = ['Not Started', 'In Progress', 'Test & Review', 'Complete', 'On Hold', 'Cancel'];
 
 let state = { sprints: [], tasks: [] };
+let executors = [];
+let executorsLoading = false;
+let executorsError = null;
 let booted = false;
 let saving = false;
 let activeView = 'kanban';
@@ -104,20 +106,75 @@ function getFilteredTasks() {
   });
 }
 
-function populateFilterSelects() {
+function getActivePicNames() {
+  return executors.map(e => e.name).filter(Boolean);
+}
+
+function getAllKnownPicNames() {
+  const seen = new Set();
+  const list = [];
+  for (const name of getActivePicNames()) {
+    if (!seen.has(name)) { seen.add(name); list.push(name); }
+  }
+  for (const t of state.tasks) {
+    if (t.pic && !seen.has(t.pic)) { seen.add(t.pic); list.push(t.pic); }
+  }
+  return list;
+}
+
+async function loadExecutors() {
+  executorsLoading = true;
+  executorsError = null;
+  try {
+    const data = await api('/api/executors');
+    executors = Array.isArray(data.executors) ? data.executors : [];
+  } catch (err) {
+    executorsError = err.message || 'Gagal memuat daftar executor';
+    if (!executors.length && Array.isArray(state.executors)) {
+      executors = state.executors;
+    }
+  } finally {
+    executorsLoading = false;
+  }
+}
+
+function populatePicSelect(selectedPic = null) {
+  const picEl = document.getElementById('fPic');
+  if (!picEl) return;
+  const activePics = getActivePicNames();
+
+  if (executorsLoading && !activePics.length) {
+    picEl.innerHTML = '<option value="" disabled>Memuat daftar PIC...</option>';
+  } else if (executorsError && !activePics.length) {
+    picEl.innerHTML = `<option value="" disabled>Gagal memuat PIC: ${esc(executorsError)}</option>`;
+  } else {
+    picEl.innerHTML = activePics.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  }
+
+  if (selectedPic && !activePics.includes(selectedPic)) {
+    picEl.innerHTML += `<option value="${esc(selectedPic)}">${esc(selectedPic)} (Nonaktif)</option>`;
+  }
+  if (selectedPic) {
+    picEl.value = selectedPic;
+  } else if (activePics.length) {
+    picEl.value = activePics[0];
+  }
+}
+
+function populateFilterSelects(selectedPic = null) {
   const fill = (id, label, items) => {
     const el = document.getElementById(id);
     const curr = el.value;
     el.innerHTML = `<option value="">${label}</option>` + items.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
     el.value = curr;
   };
-  fill('filterPic', 'Semua PIC', PICS);
+  fill('filterPic', 'Semua PIC', getAllKnownPicNames());
   fill('filterPrio', 'Semua Priority', PRIORITIES);
   fill('filterStatus', 'Semua Status', ALL_STATUSES);
   fill('filterCat', 'Semua Kategori', CATEGORIES);
 
   document.getElementById('fCat').innerHTML = CATEGORIES.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
-  document.getElementById('fPic').innerHTML = PICS.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  populatePicSelect(selectedPic);
   document.getElementById('fPrio').innerHTML = PRIORITIES.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
   document.getElementById('fStatus').innerHTML = ALL_STATUSES.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
   document.getElementById('fSprint').innerHTML = state.sprints.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
@@ -423,7 +480,7 @@ function renderTable(tasks) {
 }
 
 function renderAnalytics(tasks) {
-  const picStats = PICS.map(pic => {
+  const picStats = getAllKnownPicNames().map(pic => {
     const list = tasks.filter(t => t.pic === pic);
     const done = list.filter(t => t.status === 'Complete').length;
     const sp = list.reduce((a, t) => a + Number(t.sp || 0), 0);
@@ -508,20 +565,21 @@ function render() {
 
 function openTaskModal(editId = null) {
   if (!booted) return;
-  populateFilterSelects();
+  const editTask = editId ? state.tasks.find(x => x.id === editId) : null;
+  if (editId && !editTask) return;
+  populateFilterSelects(editTask ? editTask.pic : null);
   const modal = document.getElementById('taskModal');
   const delBtn = document.getElementById('btnDeleteTask');
   const carryBtn = document.getElementById('btnCarryOverTask');
-  if (editId) {
-    const t = state.tasks.find(x => x.id === editId);
-    if (!t) return;
+  if (editTask) {
+    const t = editTask;
     document.getElementById('taskModalTitle').textContent = `Edit Task — ${t.id}`;
     document.getElementById('fEditId').value = t.id;
     document.getElementById('fId').value = t.id;
     document.getElementById('fSprint').value = t.sprintId;
     document.getElementById('fName').value = t.name;
     document.getElementById('fCat').value = t.category;
-    document.getElementById('fPic').value = t.pic;
+    populatePicSelect(t.pic);
     document.getElementById('fPrio').value = t.priority;
     document.getElementById('fStatus').value = t.status;
     document.getElementById('fSp').value = t.sp;
@@ -544,7 +602,7 @@ function openTaskModal(editId = null) {
     document.getElementById('fSprint').value = defaultSprint;
     document.getElementById('fName').value = '';
     document.getElementById('fCat').value = CATEGORIES[2];
-    document.getElementById('fPic').value = PICS[0];
+    populatePicSelect(null);
     document.getElementById('fPrio').value = 'High';
     document.getElementById('fStatus').value = 'Not Started';
     document.getElementById('fSp').value = 3;
@@ -554,6 +612,12 @@ function openTaskModal(editId = null) {
     document.getElementById('fNote').value = '';
     delBtn.style.display = 'none';
     carryBtn.style.display = 'none';
+  }
+
+  if ((executorsError || !executors.length) && !executorsLoading) {
+    loadExecutors().then(() => {
+      populatePicSelect(editTask ? editTask.pic : null);
+    });
   }
   modal.classList.add('open');
 }
@@ -1007,6 +1071,10 @@ document.getElementById('btnTheme').addEventListener('click', () => {
 async function boot() {
   try {
     state = await api('/api/state');
+    if (Array.isArray(state.executors)) {
+      executors = state.executors;
+    }
+    await loadExecutors();
     if (state.sprints.length > 0) {
       selectedSprintId = state.sprints[state.sprints.length - 1].id;
     }
