@@ -3,6 +3,9 @@ const { STATUSES, normalizeTask, asText, asInt, asEnum } = require('../lib/valid
 
 async function create(req, res) {
   const task = normalizeTask(req.body);
+  if (req.body?.projectId || req.query?.projectId) {
+    task.projectId = asText(req.body?.projectId || req.query?.projectId, 'Project ID', { max: 64 });
+  }
   const saved = await db.createTask(task);
   res.status(201).json(saved);
 }
@@ -10,6 +13,9 @@ async function create(req, res) {
 async function update(req, res) {
   const oldId = asText(req.params.id, 'Task ID', { max: 64 });
   const task = normalizeTask(req.body);
+  if (req.body?.projectId || req.query?.projectId) {
+    task.projectId = asText(req.body?.projectId || req.query?.projectId, 'Project ID', { max: 64 });
+  }
   const saved = await db.updateTask(oldId, task);
   res.json(saved);
 }

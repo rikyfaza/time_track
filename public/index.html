@@ -7,16 +7,51 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="container">
+  <div class="container" id="projectPage">
     <header class="topbar">
       <div class="brand">
         <div class="brand-icon">ST</div>
         <div>
-          <h1>Sprint Tracker</h1>
-          <p>Tracking sprint and tasks</p>
+          <h1>Daftar Project</h1>
+          <p>Pilih atau kelola project sebelum membuka Sprint Tracker</p>
         </div>
       </div>
       <div class="actions">
+        <button class="btn-primary" id="btnAddProject">+ Tambah Project</button>
+        <button id="btnThemeProjects" title="Ganti Tema">Tema</button>
+      </div>
+    </header>
+
+    <section class="toolbar" style="margin-bottom:18px;">
+      <div class="filters" style="width:100%; justify-content:space-between;">
+        <input type="search" class="input" id="projectSearchInput" placeholder="Cari project, ID, deskripsi..." style="min-width:240px; flex:1; max-width:420px;" />
+        <select id="projectStatusFilter">
+          <option value="">Semua Status</option>
+          <option value="Active">Active</option>
+          <option value="On Hold">On Hold</option>
+          <option value="Completed">Completed</option>
+          <option value="Archived">Archived</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="projectGrid" class="project-grid">
+      <div class="empty-state">Memuat daftar project...</div>
+    </section>
+  </div>
+
+  <div class="container" id="trackerPage" style="display:none;">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">ST</div>
+        <div>
+          <h1 id="trackerTitle">Sprint Tracker</h1>
+          <p id="trackerSubtitle">Tracking sprint and tasks</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btnBackToProjects">← Daftar Project</button>
+        <select id="projectSwitcher" title="Pindah Project"></select>
         <button class="btn-primary" id="btnAddTask">+ Tambah Task</button>
         <button id="btnManageSprints">Kelola Sprint</button>
         <button id="btnExportCsv">Export CSV</button>
@@ -127,6 +162,47 @@
         <button class="btn-sm" id="closeSprintModal">Tutup</button>
       </div>
       <div id="sprintListEditor"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="projectModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="projectModalTitle">Tambah Project</h2>
+        <button class="btn-sm" id="closeProjectModal">Tutup</button>
+      </div>
+      <form id="projectForm">
+        <input type="hidden" id="pEditId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="pId">Project ID</label>
+            <input class="input" id="pId" required placeholder="PRJ-02" />
+          </div>
+          <div class="form-group">
+            <label for="pStatus">Status</label>
+            <select id="pStatus" required>
+              <option value="Active">Active</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Completed">Completed</option>
+              <option value="Archived">Archived</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label for="pName">Nama Project</label>
+            <input class="input" id="pName" required placeholder="Contoh: tunc helpdesk" />
+          </div>
+          <div class="form-group full">
+            <label for="pDesc">Deskripsi</label>
+            <textarea id="pDesc" placeholder="Ringkasan ruang lingkup project..."></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" id="cancelProjectModal">Batal</button>
+            <button type="submit" class="btn-primary">Simpan Project</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 

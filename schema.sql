@@ -2,8 +2,18 @@
 -- Aplikasi menerapkan skema ini otomatis pada request pertama.
 -- File ini untuk referensi / dijalankan manual di Neon SQL Editor bila perlu.
 
+CREATE TABLE IF NOT EXISTS projects (
+  id VARCHAR(64) PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  status VARCHAR(40) NOT NULL DEFAULT 'Active',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS sprints (
   id TEXT PRIMARY KEY,
+  project_id VARCHAR(64) NOT NULL REFERENCES projects(id) ON DELETE CASCADE ON UPDATE CASCADE,
   name TEXT NOT NULL,
   goal TEXT NOT NULL DEFAULT '',
   start_date DATE NOT NULL,
@@ -13,6 +23,7 @@ CREATE TABLE IF NOT EXISTS sprints (
 
 CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY,
+  project_id VARCHAR(64) NOT NULL REFERENCES projects(id) ON DELETE CASCADE ON UPDATE CASCADE,
   sprint_id TEXT NOT NULL,
   name TEXT NOT NULL,
   category TEXT NOT NULL,
@@ -27,6 +38,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   sort_order INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE INDEX IF NOT EXISTS sprints_project_id_idx ON sprints (project_id);
+CREATE INDEX IF NOT EXISTS tasks_project_id_idx ON tasks (project_id);
 CREATE INDEX IF NOT EXISTS tasks_sprint_id_idx ON tasks (sprint_id);
 CREATE INDEX IF NOT EXISTS sprints_sort_order_idx ON sprints (sort_order);
 

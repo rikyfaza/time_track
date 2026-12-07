@@ -5,6 +5,7 @@ const state = require('../controllers/stateController');
 const tasks = require('../controllers/taskController');
 const sprints = require('../controllers/sprintController');
 const executors = require('../controllers/executorController');
+const projects = require('../controllers/projectController');
 
 const router = express.Router();
 
@@ -33,6 +34,11 @@ router.patch('/tasks/:id', asyncHandler(tasks.patchStatus));
 router.delete('/tasks/:id', asyncHandler(tasks.remove));
 
 router.put('/sprints', asyncHandler(sprints.save));
+
+router.get('/projects', asyncHandler(projects.list));
+router.post('/projects', asyncHandler(projects.create));
+router.put('/projects/:id', asyncHandler(projects.update));
+router.delete('/projects/:id', asyncHandler(projects.remove));
 
 router.get('/executors', asyncHandler(executors.list));
 router.post('/executors', asyncHandler(executors.create));

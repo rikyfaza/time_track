@@ -1,4 +1,5 @@
 const THEME_KEY = 'tracking_sprints';
+const ACTIVE_PROJECT_KEY = 'tracking_sprints_active_project';
 
 const PRIORITIES = ['High', 'Medium', 'Low'];
 const CATEGORIES = ['Analysis', 'Docs', 'Database', 'Backend API', 'Frontend UI', 'QA & Testing', 'PM / Governance'];
@@ -13,7 +14,10 @@ const STATUS_PCT = {
 const KANBAN_COLS = ['Not Started', 'In Progress', 'Test & Review', 'Complete', 'On Hold'];
 const ALL_STATUSES = ['Not Started', 'In Progress', 'Test & Review', 'Complete', 'On Hold', 'Cancel'];
 
-let state = { sprints: [], tasks: [] };
+let state = { project: null, projects: [], sprints: [], tasks: [] };
+let projects = [];
+let activeProjectId = null;
+let activeProject = null;
 let executors = [];
 let executorsLoading = false;
 let executorsError = null;
@@ -232,7 +236,7 @@ function renderSprintStrip() {
         <span class="badge status-In Progress">${allPct}%</span>
       </div>
       <div class="sprint-dates">${allRange}</div>
-      <div class="sprint-goal">Tampilkan seluruh backlog lintas sprint dalam proyek RFC Surat Online.</div>
+      <div class="sprint-goal">Tampilkan seluruh backlog lintas sprint dalam project ${esc(activeProject?.name || 'ini')}.</div>
       <div class="sprint-meta"><span>${allDone}/${allTotal} Tasks</span><span>${state.tasks.reduce((a, t) => a + Number(t.sp || 0), 0)} SP</span></div>
       <div class="progress-track"><div class="progress-fill" style="width:${allPct}%"></div></div>
     </div>
@@ -549,10 +553,23 @@ function renderAnalytics(tasks) {
   `;
 }
 
+function renderProjectHeader() {
+  const titleEl = document.getElementById('trackerTitle');
+  const subEl = document.getElementById('trackerSubtitle');
+  const switcher = document.getElementById('projectSwitcher');
+  if (titleEl) titleEl.textContent = activeProject ? activeProject.name : 'Sprint Tracker';
+  if (subEl) subEl.textContent = activeProject?.description || 'Tracking sprint and tasks';
+  if (switcher) {
+    const list = projects.length ? projects : (state.projects || []);
+    switcher.innerHTML = list.map(p => `<option value="${esc(p.id)}" ${p.id === activeProjectId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  }
+}
+
 function render() {
   if (selectedSprintId !== 'ALL' && !state.sprints.some(s => s.id === selectedSprintId)) {
     selectedSprintId = 'ALL';
   }
+  renderProjectHeader();
   populateFilterSelects();
   renderKpis();
   renderSprintStrip();
@@ -590,15 +607,20 @@ function openTaskModal(editId = null) {
     delBtn.style.display = 'inline-flex';
     carryBtn.style.display = t.status === 'Complete' ? 'none' : 'inline-flex';
   } else {
+    if (!state.sprints.length) {
+      alert('Belum ada sprint pada project ini. Silakan tambah sprint terlebih dahulu di Kelola Sprint.');
+      return;
+    }
     const nextNum = state.tasks.reduce((max, t) => {
       const m = String(t.id).match(/(\d+)$/);
       return m ? Math.max(max, Number(m[1])) : max;
     }, 0) + 1;
+    const idPrefix = activeProjectId && activeProjectId !== 'PRJ-01' ? `${activeProjectId}-TSK-` : 'TSK-';
     const defaultSprint = selectedSprintId !== 'ALL' ? selectedSprintId : (state.sprints[0]?.id || '');
     const spObj = state.sprints.find(s => s.id === defaultSprint);
     document.getElementById('taskModalTitle').textContent = 'Tambah Task Baru';
     document.getElementById('fEditId').value = '';
-    document.getElementById('fId').value = `TSK-${String(nextNum).padStart(2, '0')}`;
+    document.getElementById('fId').value = `${idPrefix}${String(nextNum).padStart(2, '0')}`;
     document.getElementById('fSprint').value = defaultSprint;
     document.getElementById('fName').value = '';
     document.getElementById('fCat').value = CATEGORIES[2];
@@ -792,7 +814,8 @@ function closeSprintModal() {
 
 function renderSprintForm(sprint) {
   const isEdit = sprint !== null;
-  const suggestedId = `SPRINT-${state.sprints.length + 1}`;
+  const spPrefix = activeProjectId && activeProjectId !== 'PRJ-01' ? `${activeProjectId}-SPRINT-` : 'SPRINT-';
+  const suggestedId = `${spPrefix}${state.sprints.length + 1}`;
   return `
     <form id="sprintForm">
       <input type="hidden" name="originalId" value="${isEdit ? esc(sprint.id) : ''}" />
@@ -865,7 +888,10 @@ function saveSprint(formData) {
   }
 
   withSave(async () => {
-    await api('/api/sprints', { method: 'PUT', body: JSON.stringify({ sprints }) });
+    await api('/api/sprints?projectId=' + encodeURIComponent(activeProjectId), {
+      method: 'PUT',
+      body: JSON.stringify({ projectId: activeProjectId, sprints })
+    });
     await loadSprints();
     closeSprintModal();
   });
@@ -873,10 +899,6 @@ function saveSprint(formData) {
 
 function deleteSprint(sprintId) {
   if (!booted) return;
-  if (state.sprints.length <= 1) {
-    alert('Minimal harus ada satu sprint.');
-    return;
-  }
   const linkedTasks = state.tasks.filter(t => t.sprintId === sprintId).length;
   if (linkedTasks > 0) {
     alert(`Sprint ${sprintId} masih memiliki ${linkedTasks} task. Pindahkan atau hapus task terlebih dahulu.`);
@@ -886,14 +908,19 @@ function deleteSprint(sprintId) {
 
   const sprints = state.sprints.filter(s => s.id !== sprintId);
   withSave(async () => {
-    await api('/api/sprints', { method: 'PUT', body: JSON.stringify({ sprints }) });
+    await api('/api/sprints?projectId=' + encodeURIComponent(activeProjectId), {
+      method: 'PUT',
+      body: JSON.stringify({ projectId: activeProjectId, sprints })
+    });
     if (selectedSprintId === sprintId) selectedSprintId = 'ALL';
     await loadSprints();
   });
 }
 
 async function loadSprints() {
-  state = await api('/api/state');
+  state = await api('/api/state?projectId=' + encodeURIComponent(activeProjectId));
+  activeProject = state.project || activeProject;
+  if (Array.isArray(state.projects)) projects = state.projects;
   render();
 }
 
@@ -916,7 +943,7 @@ document.getElementById('fStatus').addEventListener('change', e => {
 document.getElementById('taskForm').addEventListener('submit', e => {
   e.preventDefault();
   const editId = document.getElementById('fEditId').value;
-  const obj = readTaskForm();
+  const obj = { ...readTaskForm(), projectId: activeProjectId };
   withSave(async () => {
     const saved = editId
       ? await api('/api/tasks/' + encodeURIComponent(editId), { method: 'PUT', body: JSON.stringify(obj) })
@@ -1000,7 +1027,10 @@ document.getElementById('importFileInput').addEventListener('change', e => {
       if (!Array.isArray(parsed.sprints) || !Array.isArray(parsed.tasks)) {
         throw new Error('Format JSON tidak valid.');
       }
-      state = await api('/api/state', { method: 'PUT', body: JSON.stringify(parsed) });
+      state = await api('/api/state?projectId=' + encodeURIComponent(activeProjectId), {
+        method: 'PUT',
+        body: JSON.stringify(parsed)
+      });
       render();
       alert('Data sprint berhasil di-import!');
     });
@@ -1054,36 +1084,238 @@ document.getElementById('btnReset').addEventListener('click', () => {
   // });
 });
 
-const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
-if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-document.getElementById('btnTheme').addEventListener('click', () => {
+function toggleTheme() {
   const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   localStorage.setItem(THEME_KEY, next);
-});
+}
 
-['taskModal', 'sprintModal'].forEach(id => {
+const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+document.getElementById('btnTheme').addEventListener('click', toggleTheme);
+document.getElementById('btnThemeProjects').addEventListener('click', toggleTheme);
+
+['taskModal', 'sprintModal', 'projectModal'].forEach(id => {
   document.getElementById(id).addEventListener('click', e => {
     if (e.target.id === id) e.target.classList.remove('open');
   });
 });
 
-async function boot() {
+function renderProjectPage() {
+  const grid = document.getElementById('projectGrid');
+  if (!grid) return;
+  const q = (document.getElementById('projectSearchInput')?.value || '').trim().toLowerCase();
+  const st = document.getElementById('projectStatusFilter')?.value || '';
+
+  const filtered = projects.filter(p => {
+    if (st && p.status !== st) return false;
+    if (q) {
+      const hay = `${p.id} ${p.name} ${p.description} ${p.status}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Belum ada project yang sesuai. Klik <strong>+ Tambah Project</strong> untuk membuat project baru.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(p => {
+    const badgeCls = p.status === 'Completed' ? 'status-Complete'
+      : (p.status === 'Active' ? 'status-In Progress'
+      : (p.status === 'On Hold' ? 'status-On Hold' : 'status-Not Started'));
+    const pct = Number(p.progressPct || 0);
+    return `
+      <article class="project-card">
+        <div class="project-card-head">
+          <div>
+            <span class="tag">${esc(p.id)}</span>
+            <h2 class="project-card-title">${esc(p.name)}</h2>
+          </div>
+          <span class="badge ${badgeCls}">${esc(p.status)}</span>
+        </div>
+        <p class="project-card-desc">${esc(p.description || 'Tidak ada deskripsi.')}</p>
+        <div class="project-card-stats">
+          <span>${Number(p.sprintCount || 0)} Sprint</span>
+          <span>${Number(p.doneCount || 0)}/${Number(p.taskCount || 0)} Tasks</span>
+          <span>${Number(p.totalSp || 0)} SP</span>
+        </div>
+        <div class="progress-track" style="height:6px;margin-top:0;"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="project-card-actions">
+          <button class="btn-primary" style="flex:1;" data-open-project="${esc(p.id)}">Buka Sprint Tracker</button>
+          <button class="btn-sm" data-edit-project="${esc(p.id)}">Edit</button>
+          <button class="btn-sm btn-danger" data-delete-project="${esc(p.id)}">Hapus</button>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('button[data-open-project]').forEach(btn => {
+    btn.addEventListener('click', () => openProjectTracker(btn.dataset.openProject));
+  });
+  grid.querySelectorAll('button[data-edit-project]').forEach(btn => {
+    btn.addEventListener('click', () => openProjectModal(btn.dataset.editProject));
+  });
+  grid.querySelectorAll('button[data-delete-project]').forEach(btn => {
+    btn.addEventListener('click', () => deleteProject(btn.dataset.deleteProject));
+  });
+}
+
+async function loadProjects() {
+  const grid = document.getElementById('projectGrid');
   try {
-    state = await api('/api/state');
-    if (Array.isArray(state.executors)) {
-      executors = state.executors;
+    const data = await api('/api/projects');
+    projects = Array.isArray(data.projects) ? data.projects : [];
+    renderProjectPage();
+  } catch (err) {
+    if (grid) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Gagal memuat daftar project.<br>${esc(err.message)}</div>`;
     }
+  }
+}
+
+function openProjectModal(projectId = null) {
+  const modal = document.getElementById('projectModal');
+  const titleEl = document.getElementById('projectModalTitle');
+  const editEl = document.getElementById('pEditId');
+  const idEl = document.getElementById('pId');
+  const nameEl = document.getElementById('pName');
+  const statusEl = document.getElementById('pStatus');
+  const descEl = document.getElementById('pDesc');
+
+  if (projectId) {
+    const p = projects.find(x => x.id === projectId);
+    if (!p) return;
+    titleEl.textContent = `Edit Project — ${p.id}`;
+    editEl.value = p.id;
+    idEl.value = p.id;
+    nameEl.value = p.name;
+    statusEl.value = p.status || 'Active';
+    descEl.value = p.description || '';
+  } else {
+    const nextNum = projects.reduce((max, p) => {
+      const m = String(p.id).match(/(\d+)$/);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 0) + 1;
+    titleEl.textContent = 'Tambah Project Baru';
+    editEl.value = '';
+    idEl.value = `PRJ-${String(nextNum).padStart(2, '0')}`;
+    nameEl.value = '';
+    statusEl.value = 'Active';
+    descEl.value = '';
+  }
+  modal.classList.add('open');
+}
+
+function closeProjectModal() {
+  document.getElementById('projectModal').classList.remove('open');
+}
+
+async function deleteProject(projectId) {
+  const p = projects.find(x => x.id === projectId);
+  const label = p ? `${p.name} (${p.id})` : projectId;
+  if (!confirm(`Hapus project ${label}? Semua sprint dan task di dalam project ini juga akan terhapus.`)) return;
+  try {
+    await api('/api/projects/' + encodeURIComponent(projectId), { method: 'DELETE' });
+    if (activeProjectId === projectId) {
+      activeProjectId = null;
+      activeProject = null;
+      localStorage.removeItem(ACTIVE_PROJECT_KEY);
+    }
+    await loadProjects();
+  } catch (err) {
+    alert(err.message || 'Gagal menghapus project');
+  }
+}
+
+function showProjectPage() {
+  booted = false;
+  document.getElementById('trackerPage').style.display = 'none';
+  document.getElementById('projectPage').style.display = 'block';
+  const url = new URL(window.location.href);
+  url.searchParams.delete('project');
+  window.history.replaceState({}, '', url.pathname + url.search);
+  loadProjects();
+}
+
+async function openProjectTracker(projectId) {
+  activeProjectId = projectId;
+  localStorage.setItem(ACTIVE_PROJECT_KEY, projectId);
+  const url = new URL(window.location.href);
+  url.searchParams.set('project', projectId);
+  window.history.replaceState({}, '', url.pathname + url.search);
+
+  document.getElementById('projectPage').style.display = 'none';
+  document.getElementById('trackerPage').style.display = 'block';
+  document.getElementById('mainView').innerHTML = '<div class="empty-state">Memuat data sprint...</div>';
+
+  activeView = 'kanban';
+  prevView = 'kanban';
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === 'kanban');
+  });
+
+  try {
+    state = await api('/api/state?projectId=' + encodeURIComponent(projectId));
+    activeProject = state.project || projects.find(p => p.id === projectId) || { id: projectId, name: projectId };
+    if (Array.isArray(state.projects)) projects = state.projects;
+    if (Array.isArray(state.executors)) executors = state.executors;
     await loadExecutors();
-    if (state.sprints.length > 0) {
-      selectedSprintId = state.sprints[state.sprints.length - 1].id;
-    }
+    selectedSprintId = state.sprints.length > 0 ? state.sprints[state.sprints.length - 1].id : 'ALL';
     autoScrollLastSprint = true;
     booted = true;
     render();
   } catch (err) {
-    document.getElementById('mainView').innerHTML =
-      `<div class="empty-state">Tidak bisa memuat data.<br>${esc(err.message)}</div>`;
+    booted = false;
+    alert(err.message || 'Project tidak dapat dimuat');
+    showProjectPage();
+  }
+}
+
+document.getElementById('btnAddProject').addEventListener('click', () => openProjectModal(null));
+document.getElementById('closeProjectModal').addEventListener('click', closeProjectModal);
+document.getElementById('cancelProjectModal').addEventListener('click', closeProjectModal);
+document.getElementById('projectSearchInput').addEventListener('input', renderProjectPage);
+document.getElementById('projectStatusFilter').addEventListener('change', renderProjectPage);
+
+document.getElementById('projectForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const editId = document.getElementById('pEditId').value.trim();
+  const payload = {
+    id: document.getElementById('pId').value.trim(),
+    name: document.getElementById('pName').value.trim(),
+    status: document.getElementById('pStatus').value,
+    description: document.getElementById('pDesc').value.trim(),
+  };
+  try {
+    if (editId) {
+      await api('/api/projects/' + encodeURIComponent(editId), { method: 'PUT', body: JSON.stringify(payload) });
+    } else {
+      await api('/api/projects', { method: 'POST', body: JSON.stringify(payload) });
+    }
+    closeProjectModal();
+    await loadProjects();
+  } catch (err) {
+    alert(err.message || 'Gagal menyimpan project');
+  }
+});
+
+document.getElementById('btnBackToProjects').addEventListener('click', showProjectPage);
+document.getElementById('projectSwitcher').addEventListener('change', e => {
+  const nextId = e.target.value;
+  if (nextId && nextId !== activeProjectId) {
+    openProjectTracker(nextId);
+  }
+});
+
+async function boot() {
+  const urlProjectId = new URLSearchParams(window.location.search).get('project');
+  if (urlProjectId) {
+    await loadProjects();
+    await openProjectTracker(urlProjectId);
+  } else {
+    showProjectPage();
   }
 }
 
