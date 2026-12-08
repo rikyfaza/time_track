@@ -2,3 +2,13 @@ node_modules/
 .env
 .vercel
 *.log
+
+# Graphify
+graphify-out/
+.agents/rules/graphify.md
+.agents/workflows/graphify.md
+
+GEMINI.md
+DOKUMENTASI_INOVASI_SPRINT_TRACKER.md
+
+.agents

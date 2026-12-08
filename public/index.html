@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="container" id="projectPage">
+  <div class="container" id="projectPage" style="display:none;">
     <header class="topbar">
       <div class="brand">
         <div class="brand-icon">ST</div>
@@ -18,7 +18,10 @@
       </div>
       <div class="actions">
         <button class="btn-primary" id="btnAddProject">+ Tambah Project</button>
+        <button id="btnUserManagement" style="display:none;">Management User</button>
+        <button id="btnProfile">Profil & Password</button>
         <button id="btnThemeProjects" title="Ganti Tema">Tema</button>
+        <button id="btnLogout">Keluar</button>
       </div>
     </header>
 
@@ -200,6 +203,119 @@
           <div style="display:flex; gap:8px; margin-left:auto;">
             <button type="button" id="cancelProjectModal">Batal</button>
             <button type="submit" class="btn-primary">Simpan Project</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="container" id="userManagementPage" style="display:none;">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">US</div>
+        <div>
+          <h1>Management User</h1>
+          <p>Kelola akun pengguna, role RBAC, dan data executor (relasi 1:1)</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btnBackFromUsers">← Daftar Project</button>
+        <button class="btn-primary" id="btnAddUser">+ Tambah User</button>
+      </div>
+    </header>
+
+    <section class="table-wrap" style="margin-top:16px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Executor</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Sort Order</th>
+            <th>Status</th>
+            <th style="text-align:right;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="userTableBody">
+          <tr><td colspan="6" class="empty-state">Memuat data user...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="userModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="userModalTitle">Tambah User</h2>
+        <button class="btn-sm" id="closeUserModal">Tutup</button>
+      </div>
+      <form id="userForm">
+        <input type="hidden" id="uEditId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="uName">Nama Executor</label>
+            <input class="input" id="uName" required maxlength="100" placeholder="Contoh: BUDI" />
+          </div>
+          <div class="form-group">
+            <label for="uUsername">Username (otomatis sama dengan Nama Executor)</label>
+            <input class="input" id="uUsername" readonly tabindex="-1" placeholder="Otomatis mengikuti nama" />
+          </div>
+          <div class="form-group">
+            <label for="uPassword">Password (Plain Text)</label>
+            <input class="input" id="uPassword" type="text" autocomplete="new-password" placeholder="Default: 1234" />
+            <small id="uPasswordHint" style="opacity:0.75; font-size:0.78rem;">Kosongkan saat tambah untuk default 1234</small>
+          </div>
+          <div class="form-group">
+            <label for="uRole">Role</label>
+            <select id="uRole" required>
+              <option value="member">member</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="uSortOrder">Sort Order Executor</label>
+            <input class="input" id="uSortOrder" type="number" min="0" max="10000" value="0" />
+          </div>
+          <div class="form-group" style="display:flex; align-items:center; gap:8px; padding-top:24px;">
+            <input type="checkbox" id="uIsActive" checked style="width:auto;" />
+            <label for="uIsActive" style="margin:0;">Akun & Executor Aktif</label>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" id="cancelUserModal">Batal</button>
+            <button type="submit" class="btn-primary">Simpan User</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Profil & Ganti Password</h2>
+        <button class="btn-sm" id="closeProfileModal">Tutup</button>
+      </div>
+      <form id="profileForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="profName">Nama Executor</label>
+            <input class="input" id="profName" required maxlength="100" />
+          </div>
+          <div class="form-group">
+            <label for="profUsername">Username (tersinkron otomatis)</label>
+            <input class="input" id="profUsername" readonly tabindex="-1" />
+          </div>
+          <div class="form-group full">
+            <label for="profPassword">Password Baru (Plain Text, tanpa password lama)</label>
+            <input class="input" id="profPassword" type="text" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah password" />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" id="cancelProfileModal">Batal</button>
+            <button type="submit" class="btn-primary">Simpan Perubahan</button>
           </div>
         </div>
       </form>

@@ -2,7 +2,7 @@ const THEME_KEY = 'tracking_sprints';
 const ACTIVE_PROJECT_KEY = 'tracking_sprints_active_project';
 
 const PRIORITIES = ['High', 'Medium', 'Low'];
-const CATEGORIES = ['Analysis', 'Docs', 'Database', 'Backend API', 'Frontend UI', 'QA & Testing', 'PM / Governance'];
+const CATEGORIES = ['Analysis', 'Docs', 'Database', 'Backend API', 'Frontend', 'UI/UX', 'QA & Testing', 'PM / Governance'];
 const STATUS_PCT = {
   'Not Started': 0,
   'In Progress': 50,
@@ -16,6 +16,8 @@ const ALL_STATUSES = ['Not Started', 'In Progress', 'Test & Review', 'Complete',
 
 let state = { project: null, projects: [], sprints: [], tasks: [] };
 let projects = [];
+let currentUser = null;
+let managedUsers = [];
 let activeProjectId = null;
 let activeProject = null;
 let executors = [];
@@ -40,6 +42,10 @@ async function api(path, options = {}) {
     opts.headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   }
   const res = await fetch(path, opts);
+  if (res.status === 401) {
+    window.location.replace('/login');
+    throw new Error('Sesi berakhir, silakan login kembali');
+  }
   const text = await res.text();
   let data = {};
   if (text) {
@@ -1095,10 +1101,13 @@ if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', '
 document.getElementById('btnTheme').addEventListener('click', toggleTheme);
 document.getElementById('btnThemeProjects').addEventListener('click', toggleTheme);
 
-['taskModal', 'sprintModal', 'projectModal'].forEach(id => {
-  document.getElementById(id).addEventListener('click', e => {
-    if (e.target.id === id) e.target.classList.remove('open');
-  });
+['taskModal', 'sprintModal', 'projectModal', 'userModal', 'profileModal'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('click', e => {
+      if (e.target.id === id) e.target.classList.remove('open');
+    });
+  }
 });
 
 function renderProjectPage() {
@@ -1232,6 +1241,7 @@ async function deleteProject(projectId) {
 function showProjectPage() {
   booted = false;
   document.getElementById('trackerPage').style.display = 'none';
+  document.getElementById('userManagementPage').style.display = 'none';
   document.getElementById('projectPage').style.display = 'block';
   const url = new URL(window.location.href);
   url.searchParams.delete('project');
@@ -1247,6 +1257,7 @@ async function openProjectTracker(projectId) {
   window.history.replaceState({}, '', url.pathname + url.search);
 
   document.getElementById('projectPage').style.display = 'none';
+  document.getElementById('userManagementPage').style.display = 'none';
   document.getElementById('trackerPage').style.display = 'block';
   document.getElementById('mainView').innerHTML = '<div class="empty-state">Memuat data sprint...</div>';
 
@@ -1309,7 +1320,235 @@ document.getElementById('projectSwitcher').addEventListener('change', e => {
   }
 });
 
+function applyAuthUI() {
+  const isAdmin = currentUser?.role === 'admin';
+  const btnUserMgmt = document.getElementById('btnUserManagement');
+  if (btnUserMgmt) btnUserMgmt.style.display = isAdmin ? '' : 'none';
+
+  const btnProfile = document.getElementById('btnProfile');
+  if (btnProfile && currentUser) {
+    const labelName = currentUser.executor?.name || currentUser.username;
+    btnProfile.textContent = `Profil (${labelName})`;
+  }
+}
+
+function showUserManagementPage() {
+  if (currentUser?.role !== 'admin') return;
+  booted = false;
+  document.getElementById('projectPage').style.display = 'none';
+  document.getElementById('trackerPage').style.display = 'none';
+  document.getElementById('userManagementPage').style.display = 'block';
+  loadUsers();
+}
+
+function renderUserTable() {
+  const tbody = document.getElementById('userTableBody');
+  if (!tbody) return;
+  if (!managedUsers.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada data user.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = managedUsers.map(u => {
+    const exName = u.executor?.name || u.username;
+    const sortOrder = u.executor?.sortOrder ?? 0;
+    const statusBadge = u.isActive
+      ? '<span class="badge status-Complete">Aktif</span>'
+      : '<span class="badge status-Not Started">Nonaktif</span>';
+    const roleBadge = u.role === 'admin'
+      ? '<span class="badge status-In Progress">admin</span>'
+      : '<span class="badge status-On Hold">member</span>';
+    const isSelf = currentUser && u.id === currentUser.id;
+    return `
+      <tr>
+        <td><strong>${esc(exName)}</strong></td>
+        <td><code>${esc(u.username)}</code></td>
+        <td>${roleBadge}</td>
+        <td>${Number(sortOrder)}</td>
+        <td>${statusBadge}</td>
+        <td style="text-align:right; white-space:nowrap;">
+          <button class="btn-sm" data-edit-user="${u.id}">Edit</button>
+          ${isSelf ? '' : `<button class="btn-sm btn-danger" data-delete-user="${u.id}">Hapus</button>`}
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('button[data-edit-user]').forEach(btn => {
+    btn.addEventListener('click', () => openUserModal(Number(btn.dataset.editUser)));
+  });
+  tbody.querySelectorAll('button[data-delete-user]').forEach(btn => {
+    btn.addEventListener('click', () => deleteUser(Number(btn.dataset.deleteUser)));
+  });
+}
+
+async function loadUsers() {
+  const tbody = document.getElementById('userTableBody');
+  try {
+    const data = await api('/api/users');
+    managedUsers = Array.isArray(data.users) ? data.users : [];
+    renderUserTable();
+  } catch (err) {
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Gagal memuat user: ${esc(err.message)}</td></tr>`;
+    }
+  }
+}
+
+function openUserModal(userId = null) {
+  const modal = document.getElementById('userModal');
+  const titleEl = document.getElementById('userModalTitle');
+  const editIdEl = document.getElementById('uEditId');
+  const nameEl = document.getElementById('uName');
+  const usernameEl = document.getElementById('uUsername');
+  const passwordEl = document.getElementById('uPassword');
+  const hintEl = document.getElementById('uPasswordHint');
+  const roleEl = document.getElementById('uRole');
+  const sortEl = document.getElementById('uSortOrder');
+  const activeEl = document.getElementById('uIsActive');
+
+  if (userId) {
+    const u = managedUsers.find(x => x.id === userId);
+    if (!u) return;
+    titleEl.textContent = `Edit User: ${u.username}`;
+    editIdEl.value = String(u.id);
+    nameEl.value = u.executor?.name || u.username;
+    usernameEl.value = u.username;
+    passwordEl.value = '';
+    passwordEl.placeholder = 'Kosongkan jika tidak ubah password';
+    hintEl.textContent = 'Isi plain text password baru untuk mengganti password user ini tanpa password lama.';
+    roleEl.value = u.role || 'member';
+    sortEl.value = String(u.executor?.sortOrder ?? 0);
+    activeEl.checked = Boolean(u.isActive);
+  } else {
+    titleEl.textContent = 'Tambah User';
+    editIdEl.value = '';
+    nameEl.value = '';
+    usernameEl.value = '';
+    passwordEl.value = '1234';
+    passwordEl.placeholder = 'Default: 1234';
+    hintEl.textContent = 'Password plain text akan otomatis di-hash sebelum disimpan.';
+    roleEl.value = 'member';
+    sortEl.value = '0';
+    activeEl.checked = true;
+  }
+
+  modal.classList.add('open');
+}
+
+function closeUserModal() {
+  document.getElementById('userModal').classList.remove('open');
+}
+
+async function deleteUser(userId) {
+  const u = managedUsers.find(x => x.id === userId);
+  const label = u ? u.username : String(userId);
+  if (!confirm(`Hapus user ${label} beserta data executor terkait?`)) return;
+  try {
+    await api('/api/users/' + encodeURIComponent(userId), { method: 'DELETE' });
+    await loadUsers();
+  } catch (err) {
+    alert(err.message || 'Gagal menghapus user');
+  }
+}
+
+function openProfileModal() {
+  if (!currentUser) return;
+  const name = currentUser.executor?.name || currentUser.username;
+  document.getElementById('profName').value = name;
+  document.getElementById('profUsername').value = name;
+  document.getElementById('profPassword').value = '';
+  document.getElementById('profileModal').classList.add('open');
+}
+
+function closeProfileModal() {
+  document.getElementById('profileModal').classList.remove('open');
+}
+
+document.getElementById('btnUserManagement').addEventListener('click', showUserManagementPage);
+document.getElementById('btnBackFromUsers').addEventListener('click', showProjectPage);
+document.getElementById('btnAddUser').addEventListener('click', () => openUserModal(null));
+document.getElementById('closeUserModal').addEventListener('click', closeUserModal);
+document.getElementById('cancelUserModal').addEventListener('click', closeUserModal);
+document.getElementById('uName').addEventListener('input', e => {
+  document.getElementById('uUsername').value = e.target.value;
+});
+
+document.getElementById('userForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const editId = document.getElementById('uEditId').value.trim();
+  const name = document.getElementById('uName').value.trim();
+  const payload = {
+    name,
+    username: name,
+    password: document.getElementById('uPassword').value,
+    role: document.getElementById('uRole').value,
+    sortOrder: Number(document.getElementById('uSortOrder').value || 0),
+    isActive: document.getElementById('uIsActive').checked,
+  };
+  try {
+    if (editId) {
+      await api('/api/users/' + encodeURIComponent(editId), { method: 'PUT', body: JSON.stringify(payload) });
+      if (currentUser && Number(editId) === currentUser.id) {
+        const me = await api('/api/auth/me');
+        currentUser = me.user;
+        applyAuthUI();
+      }
+    } else {
+      await api('/api/users', { method: 'POST', body: JSON.stringify(payload) });
+    }
+    closeUserModal();
+    await loadUsers();
+  } catch (err) {
+    alert(err.message || 'Gagal menyimpan user');
+  }
+});
+
+document.getElementById('btnProfile').addEventListener('click', openProfileModal);
+document.getElementById('closeProfileModal').addEventListener('click', closeProfileModal);
+document.getElementById('cancelProfileModal').addEventListener('click', closeProfileModal);
+document.getElementById('profName').addEventListener('input', e => {
+  document.getElementById('profUsername').value = e.target.value;
+});
+
+document.getElementById('profileForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById('profName').value.trim(),
+    password: document.getElementById('profPassword').value,
+  };
+  try {
+    const res = await api('/api/auth/profile', { method: 'PUT', body: JSON.stringify(payload) });
+    currentUser = res.user;
+    applyAuthUI();
+    closeProfileModal();
+    alert('Profil berhasil diperbarui');
+  } catch (err) {
+    alert(err.message || 'Gagal memperbarui profil');
+  }
+});
+
+document.getElementById('btnLogout').addEventListener('click', async () => {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST' });
+  } finally {
+    window.location.replace('/login');
+  }
+});
+
 async function boot() {
+  try {
+    const me = await api('/api/auth/me');
+    if (!me?.user) {
+      window.location.replace('/login');
+      return;
+    }
+    currentUser = me.user;
+    applyAuthUI();
+  } catch {
+    window.location.replace('/login');
+    return;
+  }
+
   const urlProjectId = new URLSearchParams(window.location.search).get('project');
   if (urlProjectId) {
     await loadProjects();
