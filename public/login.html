@@ -6,166 +6,84 @@
   <title>Login - Sprint Tracker</title>
   <link rel="stylesheet" href="/styles.css" />
   <style>
-    .login-page {
+    .login-wrap {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px;
-      background:
-        radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.08), transparent 45%),
-        radial-gradient(circle at 85% 80%, rgba(13, 148, 136, 0.08), transparent 45%),
-        var(--bg, #f8fafc);
     }
-    .login-shell {
+    .login-card {
       width: 100%;
-      max-width: 980px;
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      background: var(--surface, #ffffff);
+      max-width: 400px;
+      background: var(--surface, #fff);
       border: 1px solid var(--border, #e2e8f0);
-      border-radius: 20px;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
-    }
-    .login-visual {
-      position: relative;
-      background: #0f172a;
-      min-height: 460px;
-      display: flex;
-      align-items: stretch;
-    }
-    .login-visual img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .login-visual-overlay {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.05) 45%, rgba(15, 23, 42, 0.72) 100%);
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
+      border-radius: 16px;
       padding: 28px;
-      color: #ffffff;
-      pointer-events: none;
-    }
-    .login-visual-overlay h2 {
-      margin: 0 0 6px;
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .login-visual-overlay p {
-      margin: 0;
-      font-size: 0.875rem;
-      color: rgba(255, 255, 255, 0.85);
-      line-height: 1.45;
-    }
-    .login-panel {
-      padding: 40px 36px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
     }
     .login-head {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
     .login-head h1 {
-      font-size: 1.35rem;
+      font-size: 1.25rem;
       margin: 0;
     }
     .login-head p {
       font-size: 0.85rem;
-      margin: 3px 0 0;
-      opacity: 0.72;
+      margin: 2px 0 0;
+      opacity: 0.75;
     }
     .login-error {
       display: none;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: 8px;
       background: #fee2e2;
       color: #b91c1c;
       font-size: 0.875rem;
     }
-    .login-panel .form-group {
-      margin-bottom: 16px;
+    .login-card .form-group {
+      margin-bottom: 14px;
     }
-    .login-panel label {
-      display: block;
-      margin-bottom: 6px;
-      font-weight: 600;
-      font-size: 0.85rem;
-    }
-    .login-panel .input {
+    .login-card .input {
       width: 100%;
       box-sizing: border-box;
-      padding: 10px 12px;
     }
     .login-submit {
       width: 100%;
-      margin-top: 8px;
-      padding: 11px 16px;
-      font-weight: 600;
-    }
-    @media (max-width: 820px) {
-      .login-shell {
-        grid-template-columns: 1fr;
-        max-width: 440px;
-      }
-      .login-visual {
-        min-height: 200px;
-        max-height: 220px;
-      }
-      .login-visual-overlay {
-        padding: 18px;
-      }
-      .login-panel {
-        padding: 28px 24px;
-      }
+      margin-top: 6px;
+      padding: 10px 16px;
     }
   </style>
 </head>
 <body>
-  <div class="login-page">
-    <div class="login-shell">
-      <div class="login-visual">
-        <img src="/login-image.png" alt="Ilustrasi Sprint Tracker" />
-        <div class="login-visual-overlay">
-          <h2>Kelola Sprint Lebih Terarah</h2>
-          <p>Pantau progres task, kolaborasi tim, dan beban kerja dalam satu workspace terpadu.</p>
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-head">
+        <div class="brand-icon">ST</div>
+        <div>
+          <h1>Sprint Tracker</h1>
+          <p>Masuk dengan akun Anda untuk melanjutkan</p>
         </div>
       </div>
 
-      <div class="login-panel">
-        <div class="login-head">
-          <div class="brand-icon">ST</div>
-          <div>
-            <h1>Sprint Tracker</h1>
-            <p>Masuk dengan akun Anda untuk melanjutkan</p>
-          </div>
+      <div id="loginError" class="login-error" role="alert"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <input class="input" id="loginUsername" name="username" autocomplete="username" required autofocus placeholder="Masukkan username" />
         </div>
-
-        <div id="loginError" class="login-error" role="alert"></div>
-
-        <form id="loginForm">
-          <div class="form-group">
-            <label for="loginUsername">Username</label>
-            <input class="input" id="loginUsername" name="username" autocomplete="username" required autofocus placeholder="Masukkan username" />
-          </div>
-          <div class="form-group">
-            <label for="loginPassword">Password</label>
-            <input class="input" id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="Masukkan password" />
-          </div>
-          <button type="submit" class="btn-primary login-submit" id="btnLoginSubmit">Masuk</button>
-        </form>
-      </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input class="input" id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="Masukkan password" />
+        </div>
+        <button type="submit" class="btn-primary login-submit" id="btnLoginSubmit">Masuk</button>
+      </form>
     </div>
   </div>
 

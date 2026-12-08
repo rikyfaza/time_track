@@ -22,10 +22,6 @@ app.get('/styles.css', (req, res) => {
   res.sendFile(path.join(publicDir, 'styles.css'));
 });
 
-app.get('/login-image.png', (req, res) => {
-  res.sendFile(path.join(publicDir, 'login-image.png'));
-});
-
 app.get('/login', async (req, res, next) => {
   try {
     const user = await resolveRequestUser(req);
